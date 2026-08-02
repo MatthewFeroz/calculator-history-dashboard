@@ -19,6 +19,15 @@ def test_catalogue_publishes_every_field_the_browser_renders(client):
         "label": "Addition",
         "minimum_operands": 2,
         "maximum_operands": 20,
+        "notation": "infix",
+    }
+    assert catalogue["square_root"] == {
+        "name": "square_root",
+        "symbol": "√",
+        "label": "Square root",
+        "minimum_operands": 1,
+        "maximum_operands": 1,
+        "notation": "prefix",
     }
     for name, entry in catalogue.items():
         operation = OPERATIONS[name]

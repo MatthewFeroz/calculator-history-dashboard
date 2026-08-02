@@ -12,10 +12,24 @@
       values.reduce((total, value) => total * value, 1),
     division: (values) =>
       values.slice(1).reduce((total, value) => total / value, values[0]),
+    power: (values) =>
+      values.slice(1).reduce((total, value) => total ** value, values[0]),
+    modulo: (values) =>
+      values.slice(1).reduce((total, value) => total % value, values[0]),
+    integer_division: (values) =>
+      values.slice(1).reduce(
+        (total, value) => Math.floor(total / value),
+        values[0],
+      ),
+    square_root: (values) => Math.sqrt(values[0]),
   };
 
   // Operations the server rejects when any operand after the first is zero.
-  const ZERO_DIVISOR_OPERATIONS = new Set(["division"]);
+  const ZERO_DIVISOR_OPERATIONS = new Set([
+    "division",
+    "modulo",
+    "integer_division",
+  ]);
 
   let catalogue = [];
   let catalogueRequest = null;
@@ -56,16 +70,18 @@
     return catalogueRequest;
   }
 
-  function parseCalculationInputs(rawValue) {
+  function parseCalculationInputs(rawValue, minimum = 2) {
     const parts = String(rawValue)
       .split(",")
       .map((part) => part.trim());
 
-    if (parts.length < 2) {
+    if (parts.length < minimum) {
       return {
         valid: false,
         values: [],
-        error: "Enter at least two numbers separated by commas.",
+        error: minimum === 1
+          ? "Enter at least one number."
+          : "Enter at least two numbers separated by commas.",
       };
     }
 
@@ -90,21 +106,33 @@
   }
 
   function validateCalculationInputs(rawValue, operation) {
-    const parsed = parseCalculationInputs(rawValue);
+    const described = describeOperation(operation);
+    const parsed = parseCalculationInputs(
+      rawValue,
+      described?.minimum_operands ?? 2,
+    );
     if (!parsed.valid) return parsed;
 
-    if (
-      ZERO_DIVISOR_OPERATIONS.has(operation) &&
-      parsed.values.slice(1).some((value) => value === 0)
-    ) {
-      return {
-        valid: false,
-        values: [],
-        error: "Division by zero is not allowed.",
-      };
-    }
+    const rejection = rejectOperands(operation, parsed.values);
+    if (rejection) return { valid: false, values: [], error: rejection };
 
     return parsed;
+  }
+
+  /** Mirror the server's operation-specific rules for immediate feedback. */
+  function rejectOperands(operation, values) {
+    if (
+      ZERO_DIVISOR_OPERATIONS.has(operation) &&
+      values.slice(1).some((value) => value === 0)
+    ) {
+      return operation === "modulo"
+        ? "A remainder modulo zero is not allowed."
+        : "Division by zero is not allowed.";
+    }
+    if (operation === "square_root" && values[0] < 0) {
+      return "The square root of a negative number is not allowed.";
+    }
+    return null;
   }
 
   function calculatePreview(operation, values) {
@@ -390,7 +418,11 @@
   }
 
   function renderExpression(type, inputs) {
-    return inputs.join(` ${operationSymbol(type)} `);
+    const symbol = operationSymbol(type);
+    if (describeOperation(type)?.notation === "prefix") {
+      return `${symbol}${inputs[0]}`;
+    }
+    return inputs.join(` ${symbol} `);
   }
 
   /** Build one usage meter per catalogue entry before insights populate them. */

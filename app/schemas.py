@@ -13,6 +13,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.calculations import MAX_OPERANDS, validate_inputs
+
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+$")
 SPECIAL_CHARACTERS = set("!@#$%^&*()_+-=[]{}|;:,.<>?")
 
@@ -107,6 +109,10 @@ class CalculationType(str, Enum):
     SUBTRACTION = "subtraction"
     MULTIPLICATION = "multiplication"
     DIVISION = "division"
+    POWER = "power"
+    MODULO = "modulo"
+    INTEGER_DIVISION = "integer_division"
+    SQUARE_ROOT = "square_root"
 
 
 class OperationInfo(BaseModel):
@@ -117,30 +123,30 @@ class OperationInfo(BaseModel):
     label: str
     minimum_operands: int
     maximum_operands: int
+    notation: str
 
     model_config = ConfigDict(from_attributes=True)
 
 
 class CalculationCreate(BaseModel):
     type: CalculationType
-    inputs: list[float] = Field(min_length=2, max_length=20)
+    # The floor is one because square root is unary. Each operation's real
+    # minimum is enforced per type by the domain validator below.
+    inputs: list[float] = Field(min_length=1, max_length=MAX_OPERANDS)
 
     model_config = ConfigDict(extra="forbid")
 
     @model_validator(mode="after")
     def validate_calculation(self) -> "CalculationCreate":
-        if not all(math.isfinite(value) for value in self.inputs):
-            raise ValueError("Every input must be a finite number")
-        if (
-            self.type == CalculationType.DIVISION
-            and any(value == 0 for value in self.inputs[1:])
-        ):
-            raise ValueError("Cannot divide by zero")
+        """Defer to the domain so the rules are written down exactly once."""
+        validate_inputs(self.type.value, self.inputs)
         return self
 
 
 class CalculationUpdate(BaseModel):
-    inputs: list[float] = Field(min_length=2, max_length=20)
+    # The stored record supplies the operation, so the per-type minimum is
+    # checked by Calculation.replace_inputs rather than here.
+    inputs: list[float] = Field(min_length=1, max_length=MAX_OPERANDS)
 
     model_config = ConfigDict(extra="forbid")
 

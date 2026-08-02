@@ -1,5 +1,6 @@
 """The local sample history is useful, valid, and safely idempotent."""
 
+from app.calculations import OPERATION_ORDER
 from app.database import SessionLocal
 from app.schemas import HistoryPeriod
 from app.reports import build_history_report
@@ -20,9 +21,6 @@ def test_demo_history_seed_is_idempotent_and_reportable():
     assert created == len(DEMO_CALCULATIONS)
     assert created_again == 0
     assert report["summary"]["total_calculations"] == len(DEMO_CALCULATIONS)
-    assert {item["operation"] for item in report["operations"]} == {
-        "addition",
-        "subtraction",
-        "multiplication",
-        "division",
-    }
+    assert [item["operation"] for item in report["operations"]] == list(
+        OPERATION_ORDER
+    )

@@ -31,6 +31,7 @@ MAX_OPERANDS = 20
 
 #: Human phrasing for the too-few-operands error, keyed by the required count.
 MINIMUM_OPERAND_MESSAGES = {
+    1: "At least one number is required.",
     2: "At least two numbers are required.",
 }
 
@@ -46,6 +47,8 @@ class Operation:
     maximum_operands: int
     apply: Callable[[Sequence[float]], float]
     reject: Callable[[Sequence[float]], str | None] | None = None
+    #: "infix" writes ``a + b``; "prefix" writes ``√9`` for unary operations.
+    notation: str = "infix"
 
 
 def _sum(values: Sequence[float]) -> float:
@@ -67,9 +70,46 @@ def _quotient(values: Sequence[float]) -> float:
     return float(result)
 
 
+def _power(values: Sequence[float]) -> float:
+    result = values[0]
+    for exponent in values[1:]:
+        result **= exponent
+    return result
+
+
+def _remainder(values: Sequence[float]) -> float:
+    result = values[0]
+    for divisor in values[1:]:
+        result %= divisor
+    return float(result)
+
+
+def _floor_quotient(values: Sequence[float]) -> float:
+    result = values[0]
+    for divisor in values[1:]:
+        result //= divisor
+    return float(result)
+
+
+def _square_root(values: Sequence[float]) -> float:
+    return math.sqrt(values[0])
+
+
 def _reject_zero_divisor(values: Sequence[float]) -> str | None:
     if any(divisor == 0 for divisor in values[1:]):
         return "Cannot divide by zero."
+    return None
+
+
+def _reject_zero_modulus(values: Sequence[float]) -> str | None:
+    if any(modulus == 0 for modulus in values[1:]):
+        return "Cannot take a remainder modulo zero."
+    return None
+
+
+def _reject_negative_radicand(values: Sequence[float]) -> str | None:
+    if values[0] < 0:
+        return "Cannot take the square root of a negative number."
     return None
 
 
@@ -93,6 +133,37 @@ OPERATIONS: dict[str, Operation] = {
             MAX_OPERANDS,
             _quotient,
             _reject_zero_divisor,
+        ),
+        Operation(
+            "power", "^", "Power", 2, MAX_OPERANDS, _power
+        ),
+        Operation(
+            "modulo",
+            "%",
+            "Modulo",
+            2,
+            MAX_OPERANDS,
+            _remainder,
+            _reject_zero_modulus,
+        ),
+        Operation(
+            "integer_division",
+            "//",
+            "Integer division",
+            2,
+            MAX_OPERANDS,
+            _floor_quotient,
+            _reject_zero_divisor,
+        ),
+        Operation(
+            "square_root",
+            "√",
+            "Square root",
+            1,
+            1,
+            _square_root,
+            _reject_negative_radicand,
+            notation="prefix",
         ),
     )
 }
@@ -141,9 +212,28 @@ def validate_inputs(calculation_type: str, inputs: list[float]) -> list[float]:
 
 
 def calculate_result(calculation_type: str, inputs: list[float]) -> float:
-    """Apply one registered operation to validated operands."""
+    """Apply one registered operation to validated operands.
+
+    Validating the operands is not enough on its own: finite inputs can still
+    produce an unstorable result. ``2 ** 5000`` overflows, and a fractional
+    exponent over a negative base returns a complex number rather than
+    raising. Both are caught here so the column always receives a real float.
+    """
     operation = resolve_operation(calculation_type)
-    return float(operation.apply(validate_inputs(calculation_type, inputs)))
+    values = validate_inputs(calculation_type, inputs)
+
+    try:
+        result = operation.apply(values)
+    except ArithmeticError as exc:
+        raise ValueError(
+            f"{operation.label} could not be computed with those numbers."
+        ) from exc
+
+    if isinstance(result, complex) or not math.isfinite(result):
+        raise ValueError(
+            f"{operation.label} produced a result outside the finite range."
+        )
+    return float(result)
 
 
 class Calculation(Base):

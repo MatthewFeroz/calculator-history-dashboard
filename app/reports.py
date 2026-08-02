@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.calculations import (
     Calculation,
     OPERATION_ORDER,
+    OPERATIONS,
     operation_symbol,
 )
 from app.schemas import CalculationType, HistoryPeriod, HistorySort
@@ -45,9 +46,12 @@ def format_number(value: float) -> str:
 
 def calculation_expression(calculation: Any) -> str:
     operator = operation_symbol(calculation.type)
-    return f" {operator} ".join(
-        format_number(float(value)) for value in calculation.inputs
-    )
+    operands = [format_number(float(value)) for value in calculation.inputs]
+
+    operation = OPERATIONS.get(str(calculation.type).lower())
+    if operation is not None and operation.notation == "prefix":
+        return f"{operator}{operands[0]}"
+    return f" {operator} ".join(operands)
 
 
 def summarize_history(calculations: Iterable[Any]) -> dict[str, Any]:

@@ -23,6 +23,10 @@ from app.schemas import CalculationType
         ("subtraction", [10, 3, 2], 5),
         ("multiplication", [2, 3, 4], 24),
         ("division", [100, 2, 5], 10),
+        ("power", [2, 3, 2], 64),
+        ("modulo", [17, 5], 2),
+        ("integer_division", [17, 5], 3),
+        ("square_root", [81], 9),
     ],
 )
 def test_calculate_result_supports_every_operation(
@@ -53,6 +57,15 @@ def test_calculation_factory_computes_and_stores_result():
         ("division", [10, 0], "Cannot divide by zero"),
         ("addition", [1, float("inf")], "finite number"),
         ("addition", [1] * (MAX_OPERANDS + 1), "No more than 20 numbers"),
+        ("modulo", [17, 0], "remainder modulo zero"),
+        ("integer_division", [17, 0], "Cannot divide by zero"),
+        ("square_root", [-9], "square root of a negative"),
+        ("square_root", [9, 4], "No more than 1 numbers"),
+        # Finite operands, unstorable result. 2**5000 raises OverflowError,
+        # while a fractional exponent over a negative base quietly returns a
+        # complex number; both have to be turned into a validation error.
+        ("power", [2, 5000], "could not be computed"),
+        ("power", [-8, 0.5], "outside the finite range"),
     ],
 )
 def test_calculation_rules_reject_invalid_requests(
