@@ -11,8 +11,13 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements-prod.txt .
+# The runtime needs none of the build tooling. Removing pip and setuptools
+# after the install drops setuptools' path-traversal advisory and the msgpack
+# copy vendored inside pip, neither of which the application imports.
 RUN python -m pip install --upgrade pip \
-    && pip install --requirement requirements-prod.txt
+    && pip install --requirement requirements-prod.txt \
+    && pip uninstall --yes pip setuptools \
+    && rm -rf /usr/local/lib/python3.12/site-packages/pkg_resources
 
 COPY app ./app
 COPY scripts ./scripts
