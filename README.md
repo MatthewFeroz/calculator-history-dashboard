@@ -24,7 +24,7 @@ complete report experience:
   average result, highest/lowest result, most-used operation, and latest
   activity.
 - Daily activity for 7, 30, or 90 days, plus an all-time view.
-- Addition, subtraction, multiplication, and division distribution.
+- Distribution across all eight operations, including the advanced set.
 - Operation filtering, expression/result search, four sort modes, and stable
   pagination.
 - URL-backed filters that survive refreshes without exposing tokens.
@@ -34,6 +34,34 @@ complete report experience:
 
 Every calculation and aggregate is scoped by the user identity extracted from
 the verified JWT. The report route never accepts a browser-supplied `user_id`.
+
+## Calculator console
+
+The dashboard replaces free-text operand entry with a number pad backed by a
+single operation catalogue served from `GET /operations`. The keypad, the
+operation selector, and the history filters all render from that one response,
+so the browser never keeps its own copy of the supported operations.
+
+Alongside addition, subtraction, multiplication, and division, the console adds
+four advanced operations:
+
+| Operation | Symbol | Key | Notes |
+| --- | --- | --- | --- |
+| Power | `^` | <kbd>^</kbd> | Two or more operands |
+| Modulo | `mod` | <kbd>%</kbd> | Rejects a zero modulus |
+| Integer division | `÷÷` | <kbd>\\</kbd> | Rejects a zero divisor |
+| Square root | `√` | <kbd>r</kbd> | Unary, prefix notation, rejects negatives |
+
+Every pad button has a physical-key equivalent. Typing resolves to a pad button
+and clicks it, so keyboard and pointer input share one code path and cannot
+drift apart:
+
+- Digits `0`–`9` and <kbd>.</kbd> to build an operand.
+- <kbd>+</kbd> <kbd>-</kbd> <kbd>\*</kbd> <kbd>/</kbd> <kbd>^</kbd>
+  <kbd>%</kbd> <kbd>\\</kbd> <kbd>r</kbd> to choose an operation.
+- <kbd>n</kbd> to flip the sign, <kbd>Backspace</kbd> to delete,
+  <kbd>Delete</kbd> to clear the entry, <kbd>Esc</kbd> to clear everything.
+- <kbd>Enter</kbd> or <kbd>=</kbd> to calculate.
 
 ## Quick start with Docker
 
@@ -118,6 +146,7 @@ All calculation and report routes require `Authorization: Bearer <JWT>`.
 | `DELETE` | `/calculations/{id}` | Delete an owned record |
 | `GET` | `/reports/history` | Retrieve the filtered report payload |
 | `GET` | `/insights` | Backward-compatible compact summary |
+| `GET` | `/operations` | Publish the operation catalogue the browser renders |
 
 Example report request:
 
@@ -128,7 +157,8 @@ GET /reports/history?period=30d&operation=addition&search=42&sort=newest&page=1&
 Validated values:
 
 - `period`: `7d`, `30d`, `90d`, `all`
-- `operation`: `addition`, `subtraction`, `multiplication`, `division`
+- `operation`: `addition`, `subtraction`, `multiplication`, `division`,
+  `power`, `modulo`, `integer_division`, `square_root`
 - `sort`: `newest`, `oldest`, `result_asc`, `result_desc`
 - `page`: at least `1`
 - `page_size`: `4` through `50`
@@ -158,14 +188,17 @@ pytest -q tests/e2e
 
 Coverage includes:
 
-- Unit tests for arithmetic, report summaries, operand averages, operation
-  percentages, daily buckets, filtering, searching, sorting, JWTs, bcrypt, and
-  validation.
-- Integration tests for report schemas, empty states, pagination, invalid
-  filters, persistence, seed idempotency, and strict two-user isolation.
+- Unit tests for arithmetic across all eight operations, guarded rejections
+  (zero divisor, zero modulus, negative radicand), report summaries, operand
+  averages, operation percentages, daily buckets, filtering, searching,
+  sorting, JWTs, bcrypt, and validation.
+- Integration tests for the operation catalogue contract, report schemas, empty
+  states, pagination, invalid filters, persistence, seed idempotency, and
+  strict two-user isolation.
 - Bun tests for client validation, query parsing, URL construction, number
   formatting, and chart scaling.
-- Playwright journeys for login, calculation BREAD, populated report filters,
+- Playwright journeys for login, calculation BREAD, number-pad entry by pointer
+  and by physical keyboard, unary square root, populated report filters,
   search/no-results, empty history, API failure/retry, invalid sessions, and a
   390-pixel mobile viewport.
 
@@ -227,9 +260,12 @@ Configure these GitHub Actions secrets in the repository:
 ```text
 app/
 ├── auth.py              # Account creation and bearer authentication
-├── calculations.py      # Calculation model and arithmetic rules
+├── calculations.py      # Declarative operation catalogue and arithmetic rules
+├── config.py            # Environment-driven settings
 ├── database.py          # SQLAlchemy engine and sessions
-├── main.py              # Page, auth, BREAD, and report routes
+├── insights.py          # Compact summary used by the dashboard meters
+├── main.py              # Page, auth, BREAD, catalogue, and report routes
+├── models.py            # SQLAlchemy ORM models
 ├── reports.py           # Owner-scoped report/filter/summary service
 ├── schemas.py           # Pydantic request and response contracts
 └── security.py          # bcrypt and JWT helpers
@@ -241,9 +277,11 @@ static/
 └── js/
     ├── history.js       # Report state, fetch, filters, and rendering
     ├── history.test.js  # Bun report UI unit tests
+    ├── keypad.js        # Pure number-pad state machine
     ├── script.js        # Authentication and calculation BREAD UI
     └── script.test.js   # Bun calculation UI unit tests
 templates/
+├── dashboard.html       # Calculator console and ledger
 └── history.html         # Dedicated report dashboard
 tests/
 ├── unit/
