@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import authenticate_user, create_user, get_current_user
-from app.calculations import Calculation
+from app.calculations import OPERATIONS, Calculation
 from app.database import Base, engine, get_db
 from app.insights import build_user_insights
 from app.models import User
@@ -34,6 +34,7 @@ from app.schemas import (
     HistoryPeriod,
     HistoryReport,
     HistorySort,
+    OperationInfo,
     RegistrationResponse,
     TokenResponse,
     UserCreate,
@@ -113,6 +114,21 @@ def calculation_edit_page(request: Request, calculation_id: str):
 @app.get("/health", tags=["system"])
 def health_check():
     return {"status": "ok"}
+
+
+@app.get(
+    "/operations",
+    response_model=list[OperationInfo],
+    tags=["calculations"],
+)
+def supported_operations():
+    """Publish the operation catalogue in its declared display order.
+
+    The keypad, the operation selector, and the history filters all render
+    from this response, so the browser never carries its own copy of the
+    supported operations.
+    """
+    return list(OPERATIONS.values())
 
 
 @app.post(

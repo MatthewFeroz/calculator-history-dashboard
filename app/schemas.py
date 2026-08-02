@@ -109,6 +109,18 @@ class CalculationType(str, Enum):
     DIVISION = "division"
 
 
+class OperationInfo(BaseModel):
+    """One catalogue entry, shaped for the browser rather than the database."""
+
+    name: CalculationType
+    symbol: str
+    label: str
+    minimum_operands: int
+    maximum_operands: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class CalculationCreate(BaseModel):
     type: CalculationType
     inputs: list[float] = Field(min_length=2, max_length=20)
