@@ -14,6 +14,21 @@ def base_url(live_server: str) -> str:
     return live_server.rstrip("/")
 
 
+def press_keys(page: Page, keys: str) -> None:
+    """Tap number pad keys. "." is the decimal key and "-" the sign toggle."""
+    for key in keys:
+        if key == ".":
+            page.locator('[data-keypad-action="decimal"]').click()
+        elif key == "-":
+            page.locator('[data-keypad-action="negate"]').click()
+        else:
+            page.locator(f'[data-keypad-digit="{key}"]').click()
+
+
+def choose_operation(page: Page, name: str) -> None:
+    page.locator(f'[data-keypad-operation="{name}"]').click()
+
+
 def register_and_login_through_ui(page: Page, base_url: str) -> str:
     unique = uuid4().hex[:10]
     username = f"browser_{unique}"
@@ -70,25 +85,30 @@ def test_complete_bread_journey_and_insights_feature(
 
     expect(page.locator('[data-testid="insight-total"]')).to_have_text("0")
 
-    # Negative client-side scenarios must not send or save malformed values.
-    page.locator("#calcInputs").fill("5, not-a-number")
-    page.get_by_role("button", name="Calculate + save").click()
-    expect(page.locator("#formAlert")).to_have_text(
-        "Every input must be a valid number."
-    )
-    expect(page.locator('[data-testid="insight-total"]')).to_have_text("0")
+    # The keypad cannot produce a malformed number, so the guards that matter
+    # are refusing an incomplete expression and one the server would reject.
+    submit = page.get_by_role("button", name="Calculate + save")
+    expect(submit).to_be_disabled()
 
-    page.locator("#calcType").select_option("division")
-    page.locator("#calcInputs").fill("10, 0")
-    page.get_by_role("button", name="Calculate + save").click()
-    expect(page.locator("#formAlert")).to_have_text(
+    press_keys(page, "10")
+    expect(submit).to_be_disabled()
+
+    choose_operation(page, "division")
+    press_keys(page, "0")
+    expect(page.locator("[data-keypad-preview]")).to_have_text(
         "Division by zero is not allowed."
     )
+    expect(submit).to_be_disabled()
+    expect(page.locator('[data-testid="insight-total"]')).to_have_text("0")
 
     # Add and browse.
-    page.locator("#calcType").select_option("multiplication")
-    page.locator("#calcInputs").fill("3, 4")
-    page.get_by_role("button", name="Calculate + save").click()
+    page.locator('[data-keypad-action="clear-all"]').click()
+    press_keys(page, "3")
+    choose_operation(page, "multiplication")
+    press_keys(page, "4")
+    expect(page.locator("[data-keypad-expression]")).to_have_text("3 × 4")
+    expect(page.locator("[data-keypad-preview]")).to_have_text("= 12")
+    submit.click()
     expect(page.locator("#formAlert")).to_contain_text(
         "Calculation saved. Result: 12."
     )
@@ -129,3 +149,20 @@ def test_complete_bread_journey_and_insights_feature(
     expect(page.locator("#formAlert")).to_have_text("Calculation deleted.")
     expect(page.locator('[data-testid="calculation-row"]')).to_have_count(0)
     expect(page.locator('[data-testid="insight-total"]')).to_have_text("0")
+
+
+def test_number_pad_handles_the_unary_square_root(page: Page, base_url: str):
+    """One operand, prefix notation, and a result all the way to the ledger."""
+    register_and_login_through_ui(page, base_url)
+
+    choose_operation(page, "square_root")
+    press_keys(page, "81")
+
+    expect(page.locator("[data-keypad-expression]")).to_have_text("√81")
+    expect(page.locator("[data-keypad-preview]")).to_have_text("= 9")
+    page.get_by_role("button", name="Calculate + save").click()
+
+    expect(page.locator("#formAlert")).to_contain_text("Result: 9.")
+    expect(page.locator('[data-testid="calculation-row"]')).to_contain_text(
+        "√81"
+    )

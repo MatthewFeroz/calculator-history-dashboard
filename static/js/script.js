@@ -552,28 +552,95 @@
     const welcome = document.querySelector("[data-workspace-user]");
     if (welcome) welcome.textContent = username;
 
+    const keypad = global.KeypadUI.createKeypad({ describe: describeOperation });
+    const display = document.querySelector("[data-keypad-expression]");
+    const preview = document.querySelector("[data-keypad-preview]");
+    const label = document.querySelector("[data-keypad-label]");
+    const hint = document.querySelector("[data-keypad-hint]");
+    const submit = form.querySelector('[type="submit"]');
+
+    /** Paint one keypad snapshot: expression, live result, and readiness. */
+    function paint(state) {
+      display.textContent = state.expression;
+      label.textContent = describeOperation(state.operation)?.label || "";
+      submit.disabled = !state.ready;
+
+      document.querySelectorAll("[data-keypad-operation]").forEach((key) => {
+        key.setAttribute(
+          "aria-pressed",
+          String(key.dataset.keypadOperation === state.operation),
+        );
+      });
+
+      const rejection = state.ready
+        ? rejectOperands(state.operation, state.inputs)
+        : null;
+      if (rejection) {
+        preview.textContent = rejection;
+        preview.classList.add("preview-error");
+        submit.disabled = true;
+      } else {
+        preview.classList.remove("preview-error");
+        preview.textContent = state.ready
+          ? `= ${formatNumber(calculatePreview(state.operation, state.inputs))}`
+          : "";
+      }
+
+      const needed = describeOperation(state.operation)?.minimum_operands ?? 2;
+      hint.textContent = state.ready
+        ? "Press equals to calculate and save."
+        : `Enter ${needed} number${needed === 1 ? "" : "s"} to calculate.`;
+    }
+
+    function renderOperationKeys(operations) {
+      const container = document.querySelector("[data-keypad-operations]");
+      container.replaceChildren();
+      operations.forEach((operation) => {
+        const key = document.createElement("button");
+        key.type = "button";
+        key.className = "key key-operation";
+        key.dataset.keypadOperation = operation.name;
+        key.textContent = operation.symbol;
+        key.title = operation.label;
+        key.setAttribute("aria-label", operation.label);
+        key.setAttribute("aria-pressed", "false");
+        container.appendChild(key);
+      });
+    }
+
+    document.querySelector("[data-keypad]").addEventListener("click", (event) => {
+      const key = event.target.closest("button[data-keypad-digit], button[data-keypad-action], button[data-keypad-operation]");
+      if (!key) return;
+      clearAlert();
+
+      const { keypadDigit, keypadAction, keypadOperation } = key.dataset;
+      if (keypadDigit !== undefined) paint(keypad.digit(keypadDigit));
+      else if (keypadOperation) paint(keypad.chooseOperation(keypadOperation));
+      else if (keypadAction === "decimal") paint(keypad.decimal());
+      else if (keypadAction === "negate") paint(keypad.negate());
+      else if (keypadAction === "backspace") paint(keypad.backspace());
+      else if (keypadAction === "clear-entry") paint(keypad.clearEntry());
+      else if (keypadAction === "clear-all") paint(keypad.clearAll());
+    });
+
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       clearAlert();
-      const operation = form.elements.type.value;
-      const parsed = validateCalculationInputs(
-        form.elements.inputs.value,
-        operation,
-      );
-      if (!parsed.valid) {
-        showAlert(parsed.error);
-        form.elements.inputs.focus();
+
+      const { type, inputs } = keypad.payload();
+      const rejection = rejectOperands(type, inputs);
+      if (rejection) {
+        showAlert(rejection);
         return;
       }
 
-      const submit = form.querySelector('[type="submit"]');
       submit.disabled = true;
       submit.classList.add("loading");
       try {
         const response = await authorizedFetch("/calculations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type: operation, inputs: parsed.values }),
+          body: JSON.stringify({ type, inputs }),
         });
         if (!response.ok) {
           throw new Error(
@@ -585,22 +652,25 @@
           `Calculation saved. Result: ${formatNumber(calculation.result)}.`,
           "success",
         );
-        form.reset();
+        // Keep the operation selected so a run of similar calculations does
+        // not mean reselecting the operator every time.
+        keypad.clearAll();
         await Promise.all([loadCalculations(), loadInsights()]);
       } catch (error) {
         showAlert(error.message);
       } finally {
-        submit.disabled = false;
         submit.classList.remove("loading");
+        paint(keypad.snapshot());
       }
     });
 
-    // The catalogue has to land first: it supplies the operation choices, the
+    // The catalogue has to land first: it supplies the operation keys, the
     // usage meters the insights response writes into, and the ledger symbols.
     loadOperations()
       .then((operations) => {
-        renderOperationOptions(form.elements.type, operations);
+        renderOperationKeys(operations);
         renderOperationMeters(operations);
+        paint(keypad.snapshot());
         return Promise.all([loadCalculations(), loadInsights()]);
       })
       .catch((error) => showAlert(error.message));

@@ -21,19 +21,44 @@
     </div>
     <div id="formAlert" class="form-alert" role="status" aria-live="polite" hidden></div>
     <form id="calculationForm" class="calculation-form" novalidate>
-      <div class="field">
-        <label for="calcType">Operation</label>
-        <!-- Options are filled from GET /operations by script.js. -->
-        <select id="calcType" name="type" required></select>
+      <div class="keypad" data-keypad>
+        <div class="keypad-display">
+          <p class="keypad-operation" data-keypad-label>Addition</p>
+          <output class="keypad-expression" data-keypad-expression aria-live="polite" for="calculationForm">0</output>
+          <p class="keypad-preview" data-keypad-preview></p>
+        </div>
+
+        <!-- One key per catalogue entry, built by script.js. -->
+        <div class="keypad-operations" role="group" aria-label="Operation" data-keypad-operations></div>
+
+        <div class="keypad-grid">
+          <button class="key key-utility" type="button" data-keypad-action="clear-all">AC</button>
+          <button class="key key-utility" type="button" data-keypad-action="clear-entry">CE</button>
+          <button class="key key-utility" type="button" data-keypad-action="backspace" aria-label="Delete last digit">⌫</button>
+
+          <button class="key key-digit" type="button" data-keypad-digit="7">7</button>
+          <button class="key key-digit" type="button" data-keypad-digit="8">8</button>
+          <button class="key key-digit" type="button" data-keypad-digit="9">9</button>
+
+          <button class="key key-digit" type="button" data-keypad-digit="4">4</button>
+          <button class="key key-digit" type="button" data-keypad-digit="5">5</button>
+          <button class="key key-digit" type="button" data-keypad-digit="6">6</button>
+
+          <button class="key key-digit" type="button" data-keypad-digit="1">1</button>
+          <button class="key key-digit" type="button" data-keypad-digit="2">2</button>
+          <button class="key key-digit" type="button" data-keypad-digit="3">3</button>
+
+          <button class="key key-utility" type="button" data-keypad-action="negate" aria-label="Toggle sign">±</button>
+          <button class="key key-digit" type="button" data-keypad-digit="0">0</button>
+          <button class="key key-utility" type="button" data-keypad-action="decimal" aria-label="Decimal point">.</button>
+        </div>
+
+        <p class="keypad-hint" data-keypad-hint>Press an operator to add another number.</p>
       </div>
-      <div class="field">
-        <label for="calcInputs">Numbers</label>
-        <input id="calcInputs" name="inputs" type="text" inputmode="decimal" autocomplete="off" placeholder="12, 4, 2" aria-describedby="calcInputHelp" required>
-        <small id="calcInputHelp" class="field-hint">Use commas between two or more finite numbers.</small>
-      </div>
-      <button class="button button-primary button-submit" type="submit">
+
+      <button class="button button-primary button-submit" type="submit" data-keypad-submit>
         <span class="button-label">Calculate + save</span>
-        <span class="button-arrow" aria-hidden="true">↗</span>
+        <span class="button-arrow" aria-hidden="true">=</span>
       </button>
     </form>
   </div>
