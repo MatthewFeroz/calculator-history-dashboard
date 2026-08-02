@@ -49,6 +49,9 @@ class Operation:
     reject: Callable[[Sequence[float]], str | None] | None = None
     #: "infix" writes ``a + b``; "prefix" writes ``√9`` for unary operations.
     notation: str = "infix"
+    #: Typeable key that selects this operation on the number pad. Display
+    #: symbols such as "×" and "√" are not on a keyboard, so they differ.
+    shortcut: str = ""
 
 
 def _sum(values: Sequence[float]) -> float:
@@ -117,13 +120,16 @@ OPERATIONS: dict[str, Operation] = {
     operation.name: operation
     for operation in (
         Operation(
-            "addition", "+", "Addition", 2, MAX_OPERANDS, _sum
+            "addition", "+", "Addition", 2, MAX_OPERANDS, _sum,
+            shortcut="+",
         ),
         Operation(
-            "subtraction", "−", "Subtraction", 2, MAX_OPERANDS, _difference
+            "subtraction", "−", "Subtraction", 2, MAX_OPERANDS, _difference,
+            shortcut="-",
         ),
         Operation(
-            "multiplication", "×", "Multiplication", 2, MAX_OPERANDS, _product
+            "multiplication", "×", "Multiplication", 2, MAX_OPERANDS, _product,
+            shortcut="*",
         ),
         Operation(
             "division",
@@ -133,9 +139,11 @@ OPERATIONS: dict[str, Operation] = {
             MAX_OPERANDS,
             _quotient,
             _reject_zero_divisor,
+            shortcut="/",
         ),
         Operation(
-            "power", "^", "Power", 2, MAX_OPERANDS, _power
+            "power", "^", "Power", 2, MAX_OPERANDS, _power,
+            shortcut="^",
         ),
         Operation(
             "modulo",
@@ -145,6 +153,7 @@ OPERATIONS: dict[str, Operation] = {
             MAX_OPERANDS,
             _remainder,
             _reject_zero_modulus,
+            shortcut="%",
         ),
         Operation(
             "integer_division",
@@ -154,6 +163,7 @@ OPERATIONS: dict[str, Operation] = {
             MAX_OPERANDS,
             _floor_quotient,
             _reject_zero_divisor,
+            shortcut="\\",
         ),
         Operation(
             "square_root",
@@ -164,6 +174,7 @@ OPERATIONS: dict[str, Operation] = {
             _square_root,
             _reject_negative_radicand,
             notation="prefix",
+            shortcut="r",
         ),
     )
 }

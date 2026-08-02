@@ -124,6 +124,7 @@ class OperationInfo(BaseModel):
     minimum_operands: int
     maximum_operands: int
     notation: str
+    shortcut: str
 
     model_config = ConfigDict(from_attributes=True)
 

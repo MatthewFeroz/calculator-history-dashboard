@@ -601,7 +601,9 @@
         key.className = "key key-operation";
         key.dataset.keypadOperation = operation.name;
         key.textContent = operation.symbol;
-        key.title = operation.label;
+        key.title = operation.shortcut
+          ? `${operation.label} (${operation.shortcut})`
+          : operation.label;
         key.setAttribute("aria-label", operation.label);
         key.setAttribute("aria-pressed", "false");
         container.appendChild(key);
@@ -621,6 +623,51 @@
       else if (keypadAction === "backspace") paint(keypad.backspace());
       else if (keypadAction === "clear-entry") paint(keypad.clearEntry());
       else if (keypadAction === "clear-all") paint(keypad.clearAll());
+    });
+
+    // Physical keys are resolved to a pad button and clicked, so typing and
+    // tapping share one code path and cannot drift apart.
+    const shortcuts = new Map();
+
+    function keyboardTarget(key) {
+      if (/^[0-9]$/.test(key)) return `[data-keypad-digit="${key}"]`;
+      if (key === "." || key === ",") return '[data-keypad-action="decimal"]';
+      if (key === "Backspace") return '[data-keypad-action="backspace"]';
+      if (key === "Delete") return '[data-keypad-action="clear-entry"]';
+      if (key === "Escape") return '[data-keypad-action="clear-all"]';
+      if (key === "n" || key === "N") {
+        return '[data-keypad-action="negate"]';
+      }
+      const operation = shortcuts.get(key);
+      return operation ? `[data-keypad-operation="${operation}"]` : null;
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+
+      if (event.key === "Enter" || event.key === "=") {
+        // A focused pad button handles its own Enter press natively.
+        if (
+          event.key === "Enter" &&
+          event.target.closest("[data-keypad] button")
+        ) {
+          return;
+        }
+        if (submit.disabled) return;
+        event.preventDefault();
+        form.requestSubmit();
+        return;
+      }
+
+      const selector = keyboardTarget(event.key);
+      if (!selector) return;
+      const key = document.querySelector(selector);
+      if (!key) return;
+      event.preventDefault();
+      key.click();
+      key.classList.add("key-flash");
+      global.setTimeout(() => key.classList.remove("key-flash"), 130);
     });
 
     form.addEventListener("submit", async (event) => {
@@ -668,6 +715,9 @@
     // usage meters the insights response writes into, and the ledger symbols.
     loadOperations()
       .then((operations) => {
+        operations.forEach((operation) => {
+          if (operation.shortcut) shortcuts.set(operation.shortcut, operation.name);
+        });
         renderOperationKeys(operations);
         renderOperationMeters(operations);
         paint(keypad.snapshot());

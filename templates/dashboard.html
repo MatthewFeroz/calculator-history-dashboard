@@ -24,7 +24,9 @@
       <div class="keypad" data-keypad>
         <div class="keypad-display">
           <p class="keypad-operation" data-keypad-label>Addition</p>
-          <output class="keypad-expression" data-keypad-expression aria-live="polite" for="calculationForm">0</output>
+          <!-- A live region, but deliberately not <output>: its implicit
+               role="status" would compete with the form alert above. -->
+          <div class="keypad-expression" data-keypad-expression aria-live="polite" aria-atomic="true">0</div>
           <p class="keypad-preview" data-keypad-preview></p>
         </div>
 
@@ -54,6 +56,7 @@
         </div>
 
         <p class="keypad-hint" data-keypad-hint>Press an operator to add another number.</p>
+        <p class="keypad-hint keypad-shortcuts">Keyboard: digits and <kbd>.</kbd> to type · operator keys <kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd> <kbd>^</kbd> <kbd>%</kbd> <kbd>\</kbd> <kbd>r</kbd> · <kbd>n</kbd> sign · <kbd>⌫</kbd> delete · <kbd>Esc</kbd> clear · <kbd>Enter</kbd> calculate</p>
       </div>
 
       <button class="button button-primary button-submit" type="submit" data-keypad-submit>

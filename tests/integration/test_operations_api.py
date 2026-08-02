@@ -20,6 +20,7 @@ def test_catalogue_publishes_every_field_the_browser_renders(client):
         "minimum_operands": 2,
         "maximum_operands": 20,
         "notation": "infix",
+        "shortcut": "+",
     }
     assert catalogue["square_root"] == {
         "name": "square_root",
@@ -28,7 +29,11 @@ def test_catalogue_publishes_every_field_the_browser_renders(client):
         "minimum_operands": 1,
         "maximum_operands": 1,
         "notation": "prefix",
+        "shortcut": "r",
     }
+    # A duplicate shortcut would make one operation unreachable by keyboard.
+    shortcuts = [entry["shortcut"] for entry in catalogue.values()]
+    assert len(shortcuts) == len(set(shortcuts))
     for name, entry in catalogue.items():
         operation = OPERATIONS[name]
         assert entry["symbol"] == operation.symbol

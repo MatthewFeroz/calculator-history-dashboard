@@ -151,6 +151,27 @@ def test_complete_bread_journey_and_insights_feature(
     expect(page.locator('[data-testid="insight-total"]')).to_have_text("0")
 
 
+def test_number_pad_accepts_physical_keyboard_input(page: Page, base_url: str):
+    """Typing must reach the same state the pad buttons produce."""
+    register_and_login_through_ui(page, base_url)
+
+    page.keyboard.type("12.5*4")
+    expect(page.locator("[data-keypad-expression]")).to_have_text("12.5 × 4")
+    expect(page.locator("[data-keypad-preview]")).to_have_text("= 50")
+
+    # Deleting the pending digit leaves the committed operand on its own.
+    page.keyboard.press("Backspace")
+    expect(page.locator("[data-keypad-expression]")).to_have_text("12.5")
+
+    page.keyboard.press("Escape")
+    expect(page.locator("[data-keypad-expression]")).to_have_text("0")
+
+    page.keyboard.type("81r")
+    expect(page.locator("[data-keypad-expression]")).to_have_text("√81")
+    page.keyboard.press("Enter")
+    expect(page.locator("#formAlert")).to_contain_text("Result: 9.")
+
+
 def test_number_pad_handles_the_unary_square_root(page: Page, base_url: str):
     """One operand, prefix notation, and a result all the way to the ledger."""
     register_and_login_through_ui(page, base_url)
