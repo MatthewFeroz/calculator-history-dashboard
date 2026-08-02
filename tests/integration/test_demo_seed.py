@@ -24,3 +24,4 @@ def test_demo_history_seed_is_idempotent_and_reportable():
     assert [item["operation"] for item in report["operations"]] == list(
         OPERATION_ORDER
     )
+    assert all(item["count"] >= 1 for item in report["operations"])

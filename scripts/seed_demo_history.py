@@ -34,10 +34,10 @@ DEMO_CALCULATIONS = (
     ("division", [81, 3, 3], 14, 13),
     ("subtraction", [1000, 275], 16, 16),
     ("addition", [11, 22, 33, 44], 18, 10),
-    ("multiplication", [1.5, 2, 10], 21, 15),
-    ("division", [42, 2], 23, 11),
-    ("addition", [365, 1], 26, 14),
-    ("subtraction", [50, 12.5], 28, 9),
+    ("integer_division", [100, 6], 21, 15),
+    ("modulo", [42, 5], 23, 11),
+    ("power", [3, 4], 26, 14),
+    ("square_root", [144], 28, 9),
 )
 
 
