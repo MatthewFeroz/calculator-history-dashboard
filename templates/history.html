@@ -48,12 +48,9 @@
     </label>
     <label>
       <span>Operation</span>
+      <!-- Options are filled from GET /operations by history.js. -->
       <select name="operation" id="historyOperation">
         <option value="">Every operation</option>
-        <option value="addition">Addition</option>
-        <option value="subtraction">Subtraction</option>
-        <option value="multiplication">Multiplication</option>
-        <option value="division">Division</option>
       </select>
     </label>
     <label class="filter-search">
@@ -141,19 +138,8 @@
       </div>
       <p>Every bar is calculated from the active report lens.</p>
     </div>
-    <div class="operation-spectrum" data-operation-spectrum>
-      {% for operation, symbol in [("addition", "+"), ("subtraction", "−"), ("multiplication", "×"), ("division", "÷")] %}
-      <article data-report-operation="{{ operation }}">
-        <div class="operation-symbol" aria-hidden="true">{{ symbol }}</div>
-        <div class="operation-copy">
-          <span>{{ operation }}</span>
-          <strong><b data-operation-count>0</b> <small>uses</small></strong>
-        </div>
-        <div class="spectrum-track" aria-hidden="true"><span data-operation-bar></span></div>
-        <p data-operation-percent>0%</p>
-      </article>
-      {% endfor %}
-    </div>
+    <!-- One card per catalogue entry, built by history.js from GET /operations. -->
+    <div class="operation-spectrum" data-operation-spectrum></div>
   </section>
 
   <section class="history-ledger" aria-labelledby="ledgerHistoryTitle">

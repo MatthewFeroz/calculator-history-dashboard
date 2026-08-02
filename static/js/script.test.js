@@ -3,9 +3,30 @@ import "./script.js";
 
 const {
   calculatePreview,
+  describeOperation,
+  operationSymbol,
   parseCalculationInputs,
+  setOperationCatalogue,
   validateCalculationInputs,
 } = globalThis.CalculationUI;
+
+describe("operation catalogue", () => {
+  test("serves symbols out of the loaded catalogue", () => {
+    setOperationCatalogue([
+      { name: "division", symbol: "÷", label: "Division", minimum_operands: 2 },
+    ]);
+
+    expect(operationSymbol("division")).toBe("÷");
+    expect(describeOperation("division").label).toBe("Division");
+  });
+
+  test("falls back to a placeholder for operations it has never seen", () => {
+    setOperationCatalogue([]);
+
+    expect(operationSymbol("logarithm")).toBe("?");
+    expect(describeOperation("logarithm")).toBeNull();
+  });
+});
 
 describe("calculation form validation", () => {
   test("parses finite comma-separated numbers", () => {

@@ -8,10 +8,16 @@ const {
   parseQueryState,
 } = globalThis.HistoryUI;
 
+// Stands in for GET /operations, which the page loads before parsing filters.
+const CATALOGUE = ["", "addition", "subtraction", "multiplication", "division"];
+
 describe("history query state", () => {
   test("accepts supported filters and normalizes the page", () => {
     expect(
-      parseQueryState("?period=7d&operation=division&sort=result_desc&page=2&search=42"),
+      parseQueryState(
+        "?period=7d&operation=division&sort=result_desc&page=2&search=42",
+        CATALOGUE,
+      ),
     ).toEqual({
       period: "7d",
       operation: "division",
@@ -24,12 +30,19 @@ describe("history query state", () => {
 
   test("falls back from unsafe or unsupported query values", () => {
     const state = parseQueryState(
-      "?period=forever&operation=power&sort=random&page=-4",
+      "?period=forever&operation=logarithm&sort=random&page=-4",
+      CATALOGUE,
     );
     expect(state.period).toBe("30d");
     expect(state.operation).toBe("");
     expect(state.sort).toBe("newest");
     expect(state.page).toBe(1);
+  });
+
+  test("drops an operation the loaded catalogue does not contain", () => {
+    expect(
+      parseQueryState("?operation=division", ["", "addition"]).operation,
+    ).toBe("");
   });
 
   test("builds an encoded API query", () => {

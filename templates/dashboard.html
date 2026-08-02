@@ -23,12 +23,8 @@
     <form id="calculationForm" class="calculation-form" novalidate>
       <div class="field">
         <label for="calcType">Operation</label>
-        <select id="calcType" name="type" required>
-          <option value="addition">Addition +</option>
-          <option value="subtraction">Subtraction −</option>
-          <option value="multiplication">Multiplication ×</option>
-          <option value="division">Division ÷</option>
-        </select>
+        <!-- Options are filled from GET /operations by script.js. -->
+        <select id="calcType" name="type" required></select>
       </div>
       <div class="field">
         <label for="calcInputs">Numbers</label>
@@ -57,14 +53,8 @@
     <article><span>Highest result</span><strong data-insight="highest" data-testid="insight-highest">—</strong></article>
     <article class="metric-wide"><span>Latest activity</span><strong data-insight="latest">Loading…</strong></article>
   </div>
-  <div class="operation-meters" aria-label="Operation usage">
-    {% for operation in ["addition", "subtraction", "multiplication", "division"] %}
-    <div class="operation-meter">
-      <div><span>{{ operation }}</span><strong data-operation-count="{{ operation }}">0</strong></div>
-      <div class="meter-track"><span data-operation-meter="{{ operation }}"></span></div>
-    </div>
-    {% endfor %}
-  </div>
+  <!-- One meter per catalogue entry, built by script.js from GET /operations. -->
+  <div class="operation-meters" aria-label="Operation usage" data-operation-meters></div>
 </section>
 
 <section class="ledger-section" aria-labelledby="ledgerTitle">

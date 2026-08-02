@@ -10,13 +10,6 @@
     page_size: 8,
   });
   const VALID_PERIODS = new Set(["7d", "30d", "90d", "all"]);
-  const VALID_OPERATIONS = new Set([
-    "",
-    "addition",
-    "subtraction",
-    "multiplication",
-    "division",
-  ]);
   const VALID_SORTS = new Set([
     "newest",
     "oldest",
@@ -24,17 +17,27 @@
     "result_desc",
   ]);
 
-  function parseQueryState(value = "") {
+  // Populated from GET /operations before the first report request, so an
+  // operation added on the server is accepted here without a frontend edit.
+  let knownOperations = new Set([""]);
+
+  /**
+   * Read filter state out of a query string, discarding anything the API
+   * would reject. `allowed` defaults to the loaded catalogue and is passed
+   * explicitly by the unit tests, which run without a server.
+   */
+  function parseQueryState(value = "", allowed = knownOperations) {
     const query = value instanceof URLSearchParams
       ? value
       : new URLSearchParams(String(value).replace(/^\?/, ""));
+    const operations = allowed instanceof Set ? allowed : new Set(allowed);
     const requestedPage = Number.parseInt(query.get("page") || "1", 10);
     const period = query.get("period") || DEFAULTS.period;
     const operation = query.get("operation") || DEFAULTS.operation;
     const sort = query.get("sort") || DEFAULTS.sort;
     return {
       period: VALID_PERIODS.has(period) ? period : DEFAULTS.period,
-      operation: VALID_OPERATIONS.has(operation)
+      operation: operations.has(operation)
         ? operation
         : DEFAULTS.operation,
       search: (query.get("search") || "").slice(0, 100),
@@ -80,7 +83,7 @@
   if (typeof document === "undefined") return;
   if (document.body?.dataset.page !== "history") return;
 
-  let state = parseQueryState(global.location.search);
+  let state = { ...DEFAULTS };
   let activeRequest = null;
   let searchTimer = null;
   const filterForm = document.getElementById("historyFilters");
@@ -157,6 +160,7 @@
       const card = document.querySelector(
         `[data-report-operation="${item.operation}"]`,
       );
+      if (!card) return;
       card.querySelector("[data-operation-count]").textContent = item.count;
       card.querySelector("[data-operation-percent]").textContent =
         `${formatNumber(item.percentage)}%`;
@@ -340,8 +344,53 @@
     );
   }
 
-  const username = global.localStorage.getItem("username") || "you";
-  document.querySelector("[data-history-user]").textContent = username;
-  configureFilters();
-  loadReport();
+  /** Build one distribution card per catalogue entry. */
+  function renderOperationSpectrum(operations) {
+    const spectrum = document.querySelector("[data-operation-spectrum]");
+    if (!spectrum) return;
+    spectrum.replaceChildren();
+    operations.forEach((operation) => {
+      const card = document.createElement("article");
+      card.dataset.reportOperation = operation.name;
+      card.innerHTML = `
+        <div class="operation-symbol" aria-hidden="true">${operation.symbol}</div>
+        <div class="operation-copy">
+          <span>${operation.name}</span>
+          <strong><b data-operation-count>0</b> <small>uses</small></strong>
+        </div>
+        <div class="spectrum-track" aria-hidden="true"><span data-operation-bar></span></div>
+        <p data-operation-percent>0%</p>
+      `;
+      spectrum.appendChild(card);
+    });
+  }
+
+  async function start() {
+    const username = global.localStorage.getItem("username") || "you";
+    document.querySelector("[data-history-user]").textContent = username;
+
+    try {
+      const operations = await global.CalculationUI.loadOperations();
+      knownOperations = new Set([
+        "",
+        ...operations.map((operation) => operation.name),
+      ]);
+      global.CalculationUI.renderOperationOptions(
+        filterForm.elements.operation,
+        operations,
+        { includeAll: true },
+      );
+      renderOperationSpectrum(operations);
+    } catch (error) {
+      // A missing catalogue only costs the operation lens and the
+      // distribution cards. The ledger itself is still worth rendering.
+      status.textContent = error.message;
+    }
+
+    state = parseQueryState(global.location.search, knownOperations);
+    configureFilters();
+    loadReport();
+  }
+
+  start();
 })(globalThis);

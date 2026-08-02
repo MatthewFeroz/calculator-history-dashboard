@@ -1,12 +1,60 @@
 (function initializeCalculationUI(global) {
   "use strict";
 
-  const OPERATORS = {
-    addition: "+",
-    subtraction: "−",
-    multiplication: "×",
-    division: "÷",
+  // GET /operations owns the catalogue: names, symbols, labels, and operand
+  // bounds. The browser keeps only the arithmetic, which cannot be sent over
+  // the wire, so the live preview updates without a request per keystroke.
+  const PREVIEW_ARITHMETIC = {
+    addition: (values) => values.reduce((total, value) => total + value, 0),
+    subtraction: (values) =>
+      values.slice(1).reduce((total, value) => total - value, values[0]),
+    multiplication: (values) =>
+      values.reduce((total, value) => total * value, 1),
+    division: (values) =>
+      values.slice(1).reduce((total, value) => total / value, values[0]),
   };
+
+  // Operations the server rejects when any operand after the first is zero.
+  const ZERO_DIVISOR_OPERATIONS = new Set(["division"]);
+
+  let catalogue = [];
+  let catalogueRequest = null;
+
+  function setOperationCatalogue(operations) {
+    catalogue = Array.isArray(operations) ? operations : [];
+    return catalogue;
+  }
+
+  function operationCatalogue() {
+    return catalogue;
+  }
+
+  function describeOperation(name) {
+    return catalogue.find((operation) => operation.name === name) || null;
+  }
+
+  function operationSymbol(name) {
+    return describeOperation(name)?.symbol || "?";
+  }
+
+  /** Fetch the catalogue once and share the in-flight request across callers. */
+  function loadOperations() {
+    if (catalogue.length) return Promise.resolve(catalogue);
+    if (!catalogueRequest) {
+      catalogueRequest = fetch("/operations")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("The operation catalogue is unavailable.");
+          }
+          return response.json();
+        })
+        .then(setOperationCatalogue)
+        .finally(() => {
+          catalogueRequest = null;
+        });
+    }
+    return catalogueRequest;
+  }
 
   function parseCalculationInputs(rawValue) {
     const parts = String(rawValue)
@@ -46,7 +94,7 @@
     if (!parsed.valid) return parsed;
 
     if (
-      operation === "division" &&
+      ZERO_DIVISOR_OPERATIONS.has(operation) &&
       parsed.values.slice(1).some((value) => value === 0)
     ) {
       return {
@@ -60,29 +108,43 @@
   }
 
   function calculatePreview(operation, values) {
-    switch (operation) {
-      case "addition":
-        return values.reduce((result, value) => result + value, 0);
-      case "subtraction":
-        return values.slice(1).reduce(
-          (result, value) => result - value,
-          values[0],
-        );
-      case "multiplication":
-        return values.reduce((result, value) => result * value, 1);
-      case "division":
-        return values.slice(1).reduce(
-          (result, value) => result / value,
-          values[0],
-        );
-      default:
-        throw new Error("Unsupported calculation type.");
+    const arithmetic = PREVIEW_ARITHMETIC[operation];
+    if (!arithmetic) throw new Error("Unsupported calculation type.");
+    return arithmetic(values);
+  }
+
+  /**
+   * Fill a <select> from the catalogue. The history filter needs a leading
+   * "every operation" choice; the dashboard selector does not.
+   */
+  function renderOperationOptions(select, operations, { includeAll = false } = {}) {
+    if (!select) return;
+    select.replaceChildren();
+    if (includeAll) {
+      const every = document.createElement("option");
+      every.value = "";
+      every.textContent = "Every operation";
+      select.appendChild(every);
     }
+    operations.forEach((operation) => {
+      const option = document.createElement("option");
+      option.value = operation.name;
+      option.textContent = includeAll
+        ? operation.label
+        : `${operation.label} ${operation.symbol}`;
+      select.appendChild(option);
+    });
   }
 
   global.CalculationUI = {
     calculatePreview,
+    describeOperation,
+    loadOperations,
+    operationCatalogue,
+    operationSymbol,
     parseCalculationInputs,
+    renderOperationOptions,
+    setOperationCatalogue,
     validateCalculationInputs,
   };
 
@@ -328,7 +390,28 @@
   }
 
   function renderExpression(type, inputs) {
-    return inputs.join(` ${OPERATORS[type] || "?"} `);
+    return inputs.join(` ${operationSymbol(type)} `);
+  }
+
+  /** Build one usage meter per catalogue entry before insights populate them. */
+  function renderOperationMeters(operations) {
+    const container = document.querySelector("[data-operation-meters]");
+    if (!container) return;
+    container.replaceChildren();
+    operations.forEach((operation) => {
+      const meter = document.createElement("div");
+      meter.className = "operation-meter";
+      meter.innerHTML = `
+        <div>
+          <span>${operation.label}</span>
+          <strong data-operation-count="${operation.name}">0</strong>
+        </div>
+        <div class="meter-track">
+          <span data-operation-meter="${operation.name}"></span>
+        </div>
+      `;
+      container.appendChild(meter);
+    });
   }
 
   async function loadInsights() {
@@ -355,12 +438,14 @@
       ...Object.values(insights.operation_counts),
     );
     Object.entries(insights.operation_counts).forEach(([operation, count]) => {
-      document.querySelector(
+      const total = document.querySelector(
         `[data-operation-count="${operation}"]`,
-      ).textContent = count;
+      );
       const meter = document.querySelector(
         `[data-operation-meter="${operation}"]`,
       );
+      if (!total || !meter) return;
+      total.textContent = count;
       meter.style.width = `${(count / maximum) * 100}%`;
     });
     panel.dataset.loaded = "true";
@@ -478,9 +563,15 @@
       }
     });
 
-    Promise.all([loadCalculations(), loadInsights()]).catch((error) =>
-      showAlert(error.message),
-    );
+    // The catalogue has to land first: it supplies the operation choices, the
+    // usage meters the insights response writes into, and the ledger symbols.
+    loadOperations()
+      .then((operations) => {
+        renderOperationOptions(form.elements.type, operations);
+        renderOperationMeters(operations);
+        return Promise.all([loadCalculations(), loadInsights()]);
+      })
+      .catch((error) => showAlert(error.message));
   }
 
   function calculationId() {
@@ -514,7 +605,8 @@
     if (!requireSession()) return;
     const id = calculationId();
 
-    authorizedFetch(`/calculations/${id}`)
+    loadOperations()
+      .then(() => authorizedFetch(`/calculations/${id}`))
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(
@@ -569,7 +661,10 @@
     if (!requireSession()) return;
     const id = calculationId();
 
-    authorizedFetch(`/calculations/${id}`)
+    // The operation is locked on this page, so the catalogue is only needed
+    // for the symbol the live preview prints between operands.
+    loadOperations()
+      .then(() => authorizedFetch(`/calculations/${id}`))
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(
