@@ -5,6 +5,7 @@ __pycache__/
 *.py[cod]
 *.db
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
 .pytest_cache/
