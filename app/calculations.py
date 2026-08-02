@@ -1,7 +1,7 @@
 """Calculation persistence and arithmetic rules.
 
-Module 14 extends the Module 13 authentication application with user-owned
-calculation records.  Keeping these rules separate from the HTTP routes makes
+The application stores authenticated, user-owned calculation records. Keeping
+these rules separate from the HTTP routes makes
 the arithmetic easy to unit test and keeps ownership checks in the API layer.
 """
 
@@ -68,7 +68,7 @@ def calculate_result(calculation_type: str, inputs: list[float]) -> float:
 
 
 class Calculation(Base):
-    """A calculation owned by the authenticated Module 13 user identity."""
+    """A calculation owned by one authenticated user identity."""
 
     __tablename__ = "calculations"
 

@@ -1,1 +1,1 @@
-"""Module 13 JWT authentication application."""
+"""Secure calculation history and reporting application."""

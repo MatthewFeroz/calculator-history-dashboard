@@ -1,0 +1,194 @@
+{% extends "layout.html" %}
+
+{% block title %}History Observatory · Cipher Calculations{% endblock %}
+{% block page_name %}history{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='js/history.js') }}" defer></script>{% endblock %}
+
+{% block content %}
+<section class="observatory-hero" aria-labelledby="historyTitle">
+  <div class="observatory-copy reveal">
+    <p class="observatory-kicker"><span>REPORT / 001</span> Private calculation intelligence</p>
+    <h1 id="historyTitle">Proof lives<br>in the <em>patterns.</em></h1>
+    <div class="observatory-intro">
+      <p>A living field report of every operation, operand, and result—visible only to <strong data-history-user>you</strong>.</p>
+      <a href="/dashboard">Run a new calculation <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+  <div class="observatory-mark reveal reveal-late" aria-hidden="true">
+    <div class="orbit orbit-one"></div>
+    <div class="orbit orbit-two"></div>
+    <div class="orbit-tick tick-one">Σ</div>
+    <div class="orbit-tick tick-two">÷</div>
+    <div class="orbit-tick tick-three">×</div>
+    <div class="observatory-core">
+      <span>LIVE</span>
+      <strong data-hero-total>—</strong>
+      <small>CALCULATIONS</small>
+    </div>
+  </div>
+</section>
+
+<section class="report-controls" aria-labelledby="filterTitle">
+  <div class="control-heading">
+    <span>01</span>
+    <div>
+      <p>Lens controls</p>
+      <h2 id="filterTitle">Shape the report</h2>
+    </div>
+  </div>
+  <form id="historyFilters" class="filter-grid">
+    <label>
+      <span>Period</span>
+      <select name="period" id="historyPeriod">
+        <option value="7d">Last 7 days</option>
+        <option value="30d" selected>Last 30 days</option>
+        <option value="90d">Last 90 days</option>
+        <option value="all">All time</option>
+      </select>
+    </label>
+    <label>
+      <span>Operation</span>
+      <select name="operation" id="historyOperation">
+        <option value="">Every operation</option>
+        <option value="addition">Addition</option>
+        <option value="subtraction">Subtraction</option>
+        <option value="multiplication">Multiplication</option>
+        <option value="division">Division</option>
+      </select>
+    </label>
+    <label class="filter-search">
+      <span>Search the ledger</span>
+      <input name="search" id="historySearch" type="search" maxlength="100" placeholder="Try 42, addition, or 18 + 24" autocomplete="off">
+    </label>
+    <label>
+      <span>Arrange by</span>
+      <select name="sort" id="historySort">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="result_desc">Highest result</option>
+        <option value="result_asc">Lowest result</option>
+      </select>
+    </label>
+    <button class="filter-reset" type="button" data-reset-filters>Reset lens</button>
+  </form>
+  <div id="historyStatus" class="history-status" role="status" aria-live="polite">Loading your private report…</div>
+</section>
+
+<section class="report-body" aria-live="polite" aria-busy="true" data-report-body>
+  <div class="report-index">
+    <span>02</span>
+    <p>Field summary</p>
+  </div>
+
+  <div class="stat-ribbon">
+    <article class="stat-primary">
+      <span>Total calculations</span>
+      <strong data-summary="total" data-testid="history-total">—</strong>
+      <small>Within this lens</small>
+    </article>
+    <article>
+      <span>Avg. operands</span>
+      <strong data-summary="operands">—</strong>
+      <small>Numbers per calculation</small>
+    </article>
+    <article>
+      <span>Avg. operand value</span>
+      <strong data-summary="operand-value">—</strong>
+      <small>Across every input</small>
+    </article>
+    <article>
+      <span>Avg. result</span>
+      <strong data-summary="average">—</strong>
+      <small>Mean output value</small>
+    </article>
+  </div>
+
+  <div class="report-grid">
+    <article class="activity-panel report-panel" aria-labelledby="activityTitle">
+      <div class="report-panel-heading">
+        <div>
+          <span>Activity signal</span>
+          <h2 id="activityTitle">Daily rhythm</h2>
+        </div>
+        <p data-activity-caption>Calculations by day</p>
+      </div>
+      <div class="activity-chart" data-activity-chart role="img" aria-label="Daily calculation counts">
+        <div class="chart-loading">Reading the signal…</div>
+      </div>
+    </article>
+
+    <aside class="notables-panel report-panel" aria-labelledby="notablesTitle">
+      <div class="report-panel-heading">
+        <div>
+          <span>Notable numbers</span>
+          <h2 id="notablesTitle">Extremes</h2>
+        </div>
+      </div>
+      <dl class="notable-list">
+        <div><dt>Highest result</dt><dd data-summary="highest">—</dd></div>
+        <div><dt>Lowest result</dt><dd data-summary="lowest">—</dd></div>
+        <div><dt>Favorite operation</dt><dd data-summary="favorite">—</dd></div>
+        <div><dt>Last activity</dt><dd class="notable-date" data-summary="latest">—</dd></div>
+      </dl>
+    </aside>
+  </div>
+
+  <section class="operations-panel" aria-labelledby="operationsTitle">
+    <div class="operations-heading">
+      <div>
+        <span>03 / Distribution</span>
+        <h2 id="operationsTitle">How the work divides</h2>
+      </div>
+      <p>Every bar is calculated from the active report lens.</p>
+    </div>
+    <div class="operation-spectrum" data-operation-spectrum>
+      {% for operation, symbol in [("addition", "+"), ("subtraction", "−"), ("multiplication", "×"), ("division", "÷")] %}
+      <article data-report-operation="{{ operation }}">
+        <div class="operation-symbol" aria-hidden="true">{{ symbol }}</div>
+        <div class="operation-copy">
+          <span>{{ operation }}</span>
+          <strong><b data-operation-count>0</b> <small>uses</small></strong>
+        </div>
+        <div class="spectrum-track" aria-hidden="true"><span data-operation-bar></span></div>
+        <p data-operation-percent>0%</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="history-ledger" aria-labelledby="ledgerHistoryTitle">
+    <div class="ledger-heading">
+      <div>
+        <span>04 / Source material</span>
+        <h2 id="ledgerHistoryTitle">The calculation ledger</h2>
+      </div>
+      <p data-ledger-count>Waiting for records…</p>
+    </div>
+    <div class="history-empty" data-history-empty hidden>
+      <span aria-hidden="true">∅</span>
+      <h3>No calculations in view.</h3>
+      <p>Change the report lens or run a fresh calculation to set the observatory in motion.</p>
+      <div><button type="button" class="button button-ink" data-reset-filters>Reset lens</button><a class="text-link" href="/dashboard">Run a calculation</a></div>
+    </div>
+    <div class="table-wrap history-table-wrap" data-history-table-wrap>
+      <table>
+        <caption class="sr-only">Authenticated user's filtered calculation history</caption>
+        <thead><tr><th>No.</th><th>Operation</th><th>Expression</th><th>Result</th><th>Recorded</th><th>Open</th></tr></thead>
+        <tbody id="historyTable"><tr class="empty-row"><td colspan="6">Assembling your private ledger…</td></tr></tbody>
+      </table>
+    </div>
+    <nav class="pagination" aria-label="History pages">
+      <button type="button" data-page-previous>← Previous</button>
+      <p>Page <strong data-current-page>1</strong> of <strong data-total-pages>1</strong></p>
+      <button type="button" data-page-next>Next →</button>
+    </nav>
+  </section>
+</section>
+
+<section class="history-error" data-history-error hidden>
+  <p>REPORT INTERRUPTED</p>
+  <h2>The signal went quiet.</h2>
+  <span data-history-error-message>History could not be loaded.</span>
+  <button class="button button-primary" type="button" data-retry-history>Try the report again</button>
+</section>
+{% endblock %}

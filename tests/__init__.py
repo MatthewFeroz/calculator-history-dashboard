@@ -1,1 +1,1 @@
-"""Automated tests for the Module 13 application."""
+"""Automated tests for the calculation history application."""

@@ -1,4 +1,4 @@
-"""Unit coverage for Module 14 calculation business rules."""
+"""Unit coverage for calculation business rules."""
 
 from uuid import uuid4
 

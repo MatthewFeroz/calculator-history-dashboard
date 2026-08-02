@@ -15,6 +15,7 @@ RUN python -m pip install --upgrade pip \
     && pip install --requirement requirements-prod.txt
 
 COPY app ./app
+COPY scripts ./scripts
 COPY static ./static
 COPY templates ./templates
 

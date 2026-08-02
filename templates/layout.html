@@ -4,21 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#112c26">
-  <meta name="description" content="JWT-secured calculation BREAD workspace.">
+  <meta name="description" content="JWT-secured calculation history and reporting observatory.">
   <title>{% block title %}Cipher Calculations{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
   <script src="{{ url_for('static', path='js/script.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
 </head>
 <body data-page="{% block page_name %}default{% endblock %}">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="site-shell">
     <header class="site-header">
       <a class="wordmark" href="{{ url_for('read_index') }}" aria-label="Cipher Calculations home">
-        <span class="wordmark-mark" aria-hidden="true">C<span>14</span></span>
-        <span class="wordmark-text">Cipher<br><strong>Calculations</strong></span>
+        <span class="wordmark-mark" aria-hidden="true">C<span>HX</span></span>
+        <span class="wordmark-text">Cipher<br><strong>Observatory</strong></span>
       </a>
       <nav class="site-nav" aria-label="Primary navigation">
         <a href="{{ url_for('read_index') }}">Overview</a>
+        <a href="{{ url_for('history_page') }}">History</a>
         <a href="/docs">API desk</a>
         <a class="nav-session" href="{{ url_for('login_page') }}" data-auth-link>Sign in</a>
       </nav>
@@ -29,8 +31,8 @@
     </main>
 
     <footer class="site-footer">
-      <p>Module 14 · Secured BREAD laboratory</p>
-      <p class="footer-status"><span aria-hidden="true"></span> JWT protected · User isolated</p>
+      <p>History Observatory · Calculation intelligence</p>
+      <p class="footer-status"><span aria-hidden="true"></span> JWT protected · Owner scoped</p>
     </footer>
   </div>
 </body>

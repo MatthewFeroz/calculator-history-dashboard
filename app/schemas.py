@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 import math
 
@@ -158,3 +158,55 @@ class CalculationInsights(BaseModel):
     highest_result: float | None
     latest_activity: datetime | None
     operation_counts: dict[CalculationType, int]
+
+
+class HistoryPeriod(str, Enum):
+    WEEK = "7d"
+    MONTH = "30d"
+    QUARTER = "90d"
+    ALL = "all"
+
+
+class HistorySort(str, Enum):
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    RESULT_ASC = "result_asc"
+    RESULT_DESC = "result_desc"
+
+
+class HistorySummary(BaseModel):
+    total_calculations: int
+    average_operands: float | None
+    average_operand_value: float | None
+    average_result: float | None
+    highest_result: float | None
+    lowest_result: float | None
+    latest_activity: datetime | None
+    most_used_operation: CalculationType | None
+
+
+class OperationStat(BaseModel):
+    operation: CalculationType
+    count: int
+    percentage: float
+
+
+class ActivityPoint(BaseModel):
+    date: date
+    count: int
+
+
+class HistoryItem(CalculationRead):
+    expression: str
+
+
+class HistoryReport(BaseModel):
+    period: HistoryPeriod
+    summary: HistorySummary
+    operations: list[OperationStat]
+    activity: list[ActivityPoint]
+    items: list[HistoryItem]
+    page: int
+    page_size: int
+    total_pages: int
+    total_items: int

@@ -1,4 +1,4 @@
-name: Module 14 CI/CD
+name: History Observatory CI/CD
 
 on:
   push:
@@ -7,14 +7,14 @@ on:
     branches: [main]
 
 concurrency:
-  group: module-14-${{ github.workflow }}-${{ github.ref }}
+  group: history-observatory-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
-  DOCKER_IMAGE: matthewferoz/module14_is601
+  DOCKER_IMAGE: matthewferoz/calculator-history-dashboard
 
 jobs:
   test:
@@ -27,17 +27,17 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: module14_test
+          POSTGRES_DB: calculator_history_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d module14_test"
+          --health-cmd "pg_isready -U postgres -d calculator_history_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/module14_test
-      JWT_SECRET_KEY: module-14-ci-secret-replaced-outside-testing
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/calculator_history_test
+      JWT_SECRET_KEY: history-observatory-ci-secret-replaced-outside-testing
       ACCESS_TOKEN_EXPIRE_MINUTES: 30
 
     steps:
@@ -62,7 +62,7 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Run frontend validation tests
-        run: bun test static/js/script.test.js
+        run: bun test static/js/script.test.js static/js/history.test.js
 
       - name: Run unit, integration, API, and browser tests
         run: |
@@ -73,7 +73,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v6
         with:
-          name: module14-test-evidence
+          name: history-observatory-test-evidence
           path: |
             test-results/
             coverage.xml

@@ -3,7 +3,15 @@
 from contextlib import asynccontextmanager
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -16,11 +24,16 @@ from app.calculations import Calculation
 from app.database import Base, engine, get_db
 from app.insights import build_user_insights
 from app.models import User
+from app.reports import build_history_report
 from app.schemas import (
     CalculationCreate,
     CalculationInsights,
     CalculationRead,
     CalculationUpdate,
+    CalculationType,
+    HistoryPeriod,
+    HistoryReport,
+    HistorySort,
     RegistrationResponse,
     TokenResponse,
     UserCreate,
@@ -37,9 +50,9 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Cipher Calculations",
-    description="Module 14 JWT-secured calculation BREAD application",
-    version="14.0.0",
+    title="Cipher History Observatory",
+    description="Secure calculation BREAD and user-owned history reporting",
+    version="1.0.0",
     lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -64,6 +77,11 @@ def login_page(request: Request):
 @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
 def dashboard_page(request: Request):
     return templates.TemplateResponse(request, "dashboard.html")
+
+
+@app.get("/history", response_class=HTMLResponse, include_in_schema=False)
+def history_page(request: Request):
+    return templates.TemplateResponse(request, "history.html")
 
 
 @app.get(
@@ -236,6 +254,33 @@ def calculation_insights(
     db: Session = Depends(get_db),
 ):
     return build_user_insights(db, current_user.id)
+
+
+@app.get(
+    "/reports/history",
+    response_model=HistoryReport,
+    tags=["reports"],
+)
+def calculation_history_report(
+    period: HistoryPeriod = HistoryPeriod.MONTH,
+    operation: CalculationType | None = None,
+    search: str = Query(default="", max_length=100),
+    sort: HistorySort = HistorySort.NEWEST,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=8, ge=4, le=50),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return build_history_report(
+        db,
+        current_user.id,
+        period=period,
+        operation=operation,
+        search=search,
+        sort=sort,
+        page=page,
+        page_size=page_size,
+    )
 
 
 @app.get(

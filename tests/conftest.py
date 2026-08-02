@@ -12,7 +12,7 @@ import pytest
 
 
 if "DATABASE_URL" not in os.environ:
-    test_database = Path(tempfile.gettempdir()) / "module13_jwt_test.db"
+    test_database = Path(tempfile.gettempdir()) / "calculator_history_test.db"
     os.environ["DATABASE_URL"] = f"sqlite+pysqlite:///{test_database}"
 os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-that-is-long-and-deterministic")
 

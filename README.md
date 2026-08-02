@@ -1,115 +1,64 @@
-# Module 14: Secure Calculation BREAD
+# Cipher History Observatory
 
-[![Module 14 CI/CD](https://github.com/MatthewFeroz/module14_is601/actions/workflows/ci.yml/badge.svg)](https://github.com/MatthewFeroz/module14_is601/actions/workflows/ci.yml)
+[![History Observatory CI/CD](https://github.com/MatthewFeroz/calculator-history-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/MatthewFeroz/calculator-history-dashboard/actions/workflows/ci.yml)
 
-Cipher Calculations is a FastAPI, PostgreSQL, and JavaScript application in
-which authenticated users manage a private calculation history. It implements
-complete BREAD functionality, client and server validation, JWT ownership
-boundaries, automated testing, container security scanning, and multi-platform
-Docker Hub publishing.
+Cipher History Observatory is a secure FastAPI and SQLAlchemy calculator with
+complete BREAD operations and a dedicated reporting dashboard. Authenticated
+users can explore private calculation history through summary statistics, a
+daily activity chart, operation distribution, search, filters, sorting, and
+pagination.
 
-This repository directly continues the personal
-[Module 13 JWT application](https://github.com/MatthewFeroz/module13-jwt-auth)
-at commit `4115458`. The instructor's
-[Module 14 repository](https://github.com/kaw393939/module14_is601) was
-consulted as a read-only assignment reference; its Git history is not part of
-this repository.
-
-- Repository: <https://github.com/MatthewFeroz/module14_is601>
-- Docker Hub: <https://hub.docker.com/r/matthewferoz/module14_is601>
+- Repository: <https://github.com/MatthewFeroz/calculator-history-dashboard>
+- Docker Hub: <https://hub.docker.com/r/matthewferoz/calculator-history-dashboard>
 - Reflection: [REFLECTION.md](REFLECTION.md)
+- Detailed implementation plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
 
-## Assignment coverage
+![Populated Cipher History Observatory with report filters and live calculation count](docs/images/history-observatory-hero.jpg)
 
-| BREAD action | Secured endpoint | Front-end behavior |
-| --- | --- | --- |
-| Browse | `GET /calculations` | Lists only the signed-in user's records |
-| Read | `GET /calculations/{id}` | Opens an owner-protected detail page |
-| Edit | `PUT /calculations/{id}` | Validates inputs and persists a new result |
-| Add | `POST /calculations` | Calculates and saves a user-owned record |
-| Delete | `DELETE /calculations/{id}` | Confirms and removes only the owned record |
+## Final-project feature
 
-Every calculation request requires `Authorization: Bearer <JWT>`. Record
-queries include both the calculation ID and authenticated user ID, so another
-user receives `404` instead of learning whether a record exists.
+The **History Observatory** expands the inherited calculation ledger into a
+complete report experience:
 
-The final feature is a secured **Calculation Insights** panel backed by
-`GET /insights`. It reports the user's record count, average result, highest
-result, latest activity, and operation counts.
+- Total calculations, average operands per calculation, average operand value,
+  average result, highest/lowest result, most-used operation, and latest
+  activity.
+- Daily activity for 7, 30, or 90 days, plus an all-time view.
+- Addition, subtraction, multiplication, and division distribution.
+- Operation filtering, expression/result search, four sort modes, and stable
+  pagination.
+- URL-backed filters that survive refreshes without exposing tokens.
+- Loading, empty, no-results, expired-session, and retryable API-error states.
+- Responsive editorial dashboard and an accessible text equivalent for every
+  visualization.
 
-## Submission evidence
-
-These screenshots come from the completed application and its successful
-delivery pipeline. Select either delivery screenshot to open the corresponding
-public page.
-
-### Successful GitHub Actions workflow
-
-[![Successful GitHub Actions workflow with testing, security scan, and Docker publishing jobs](docs/images/github-actions-success.jpg)](https://github.com/MatthewFeroz/module14_is601/actions/runs/30215387918)
-
-The captured workflow completed the test, container-security, and Docker
-publishing jobs.
-
-### Docker Hub deployment
-
-[![Docker Hub tags showing the immutable commit tag and latest multi-platform image](docs/images/docker-hub-tags.jpg)](https://hub.docker.com/r/matthewferoz/module14_is601/tags)
-
-Docker Hub shows an immutable Git commit tag and `latest`, each containing
-`linux/amd64` and `linux/arm64` images.
-
-### Add and Browse
-
-![Two saved calculation records displayed in the user-specific ledger with live insights](docs/images/bread-add-browse.jpg)
-
-The Add form saved `5 + 7 = 12` and `6 × 5 = 30`. Browse displays both
-user-owned records, while Insights reports two records, an average of 21, and
-a highest result of 30.
-
-### Read
-
-![Owner-protected calculation detail showing 6 multiplied by 5 with result 30](docs/images/bread-read.jpg)
-
-The Read page retrieves one calculation by ID and identifies the view as
-JWT-owner-only.
-
-### Edit
-
-![Calculation edit form showing validated replacement inputs and a live result preview](docs/images/bread-edit.jpg)
-
-The Edit form replaces the inputs with `10, 3`, validates them, and previews
-the recalculated result before sending the `PUT` request.
-
-### Delete
-
-![Ledger after deletion showing one remaining record and recalculated insights](docs/images/bread-delete.jpg)
-
-After confirmed deletion, the multiplication record is gone, the unrelated
-addition record remains, and the private insights update from two records to
-one.
+Every calculation and aggregate is scoped by the user identity extracted from
+the verified JWT. The report route never accepts a browser-supplied `user_id`.
 
 ## Quick start with Docker
 
-Prerequisite: Docker Desktop with Docker Compose.
+Prerequisites: Docker Desktop and Docker Compose.
 
 ```bash
-git clone https://github.com/MatthewFeroz/module14_is601.git
-cd module14_is601
+git clone https://github.com/MatthewFeroz/calculator-history-dashboard.git
+cd calculator-history-dashboard
 docker compose up --build
 ```
 
 Open:
 
 - Application: <http://localhost:8000>
-- Interactive API documentation: <http://localhost:8000/docs>
+- History dashboard: <http://localhost:8000/history>
+- Interactive API docs: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
 
-Stop the stack without deleting database data:
+Stop without deleting PostgreSQL data:
 
 ```bash
 docker compose down
 ```
 
-Remove the development database volume as well:
+Delete the local database volume too:
 
 ```bash
 docker compose down --volumes
@@ -117,8 +66,8 @@ docker compose down --volumes
 
 ## Local development
 
-Python 3.12 and Bun are recommended. Local development defaults to SQLite;
-Docker and CI use PostgreSQL.
+Python 3.12 and Bun are recommended. The local default is SQLite; Docker and
+CI use PostgreSQL 17.
 
 ```bash
 python3.12 -m venv .venv
@@ -129,25 +78,77 @@ python -m playwright install chromium
 uvicorn app.main:app --reload
 ```
 
-Copy `.env.example` to `.env` when supplying PostgreSQL or custom JWT
-configuration. Use a long, randomly generated JWT secret outside development,
-and never commit `.env`.
+Copy `.env.example` to `.env` to use PostgreSQL or custom JWT settings. Use a
+long random JWT secret outside development and never commit `.env`.
+
+## Populate the example history
+
+The project includes an explicit development seed. It creates 18 varied
+calculations across the previous 30 days, covering all operations, decimals,
+negative results, multi-operand expressions, active days, and quiet days.
+
+Local environment:
+
+```bash
+python -m scripts.seed_demo_history
+```
+
+Docker Compose environment:
+
+```bash
+docker compose exec app python -m scripts.seed_demo_history
+```
+
+Then sign in with the local-only demo account printed by the command and open
+`/history`. Running the seed again does not duplicate records. The seed never
+runs automatically and should not be used in production.
+
+## API
+
+All calculation and report routes require `Authorization: Bearer <JWT>`.
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `POST` | `/register` | Create an account with a hashed password |
+| `POST` | `/login` | Receive a signed JWT |
+| `GET` | `/calculations` | Browse the user's calculations |
+| `POST` | `/calculations` | Calculate and save a record |
+| `GET` | `/calculations/{id}` | Read an owned record |
+| `PUT` | `/calculations/{id}` | Recalculate and edit an owned record |
+| `DELETE` | `/calculations/{id}` | Delete an owned record |
+| `GET` | `/reports/history` | Retrieve the filtered report payload |
+| `GET` | `/insights` | Backward-compatible compact summary |
+
+Example report request:
+
+```text
+GET /reports/history?period=30d&operation=addition&search=42&sort=newest&page=1&page_size=8
+```
+
+Validated values:
+
+- `period`: `7d`, `30d`, `90d`, `all`
+- `operation`: `addition`, `subtraction`, `multiplication`, `division`
+- `sort`: `newest`, `oldest`, `result_asc`, `result_desc`
+- `page`: at least `1`
+- `page_size`: `4` through `50`
+- `search`: at most 100 characters
 
 ## Tests
 
-Run the complete Python suite, including real Chromium journeys:
+Run the complete Python suite, including real Chromium flows:
 
 ```bash
 pytest -q
 ```
 
-Run the pure front-end validation tests with Bun:
+Run browser-side unit tests with Bun:
 
 ```bash
-bun test static/js/script.test.js
+bun test static/js/script.test.js static/js/history.test.js
 ```
 
-Useful focused commands:
+Focused suites:
 
 ```bash
 pytest -q tests/unit
@@ -155,30 +156,53 @@ pytest -q tests/integration
 pytest -q tests/e2e
 ```
 
-The automated coverage includes:
+Coverage includes:
 
-- Arithmetic and Pydantic validation unit tests.
-- JWT, bcrypt, registration, and login tests inherited from Module 13.
-- Database integration tests for complete BREAD persistence and ownership.
-- Positive and negative Playwright journeys for invalid tokens, malformed
-  operands, division by zero, creation, reading, editing, and deletion.
-- Unit and integration tests for the final Insights feature.
+- Unit tests for arithmetic, report summaries, operand averages, operation
+  percentages, daily buckets, filtering, searching, sorting, JWTs, bcrypt, and
+  validation.
+- Integration tests for report schemas, empty states, pagination, invalid
+  filters, persistence, seed idempotency, and strict two-user isolation.
+- Bun tests for client validation, query parsing, URL construction, number
+  formatting, and chart scaling.
+- Playwright journeys for login, calculation BREAD, populated report filters,
+  search/no-results, empty history, API failure/retry, invalid sessions, and a
+  390-pixel mobile viewport.
 
-## Container image
+## Database and migrations
 
-Build the same application image used by CI:
+The report derives its values from the existing `calculations` table, which
+already stores owner ID, operation, JSON operands, result, creation time, and
+update time. No schema change was required, so Alembic is not necessary for
+this release. SQLAlchemy creates the schema during application startup.
+
+## Security
+
+- Passwords are hashed with bcrypt and never returned by the API.
+- JWT signatures and expiration are verified on every protected request.
+- Owner identity comes from the token, never request JSON or query parameters.
+- Read/edit/delete lookups match both calculation ID and owner ID and return
+  `404` for unowned records.
+- Report records and all aggregates start from the same owner-scoped query.
+- Pydantic rejects unknown fields, non-finite values, invalid enums, oversized
+  searches/page sizes, and division by zero.
+- The production container runs as an unprivileged user.
+
+## Docker image
+
+Build locally:
 
 ```bash
-docker build --tag matthewferoz/module14_is601:local .
+docker build --tag matthewferoz/calculator-history-dashboard:local .
 ```
 
-After a successful push to `main`:
+Pull the verified release:
 
 ```bash
-docker pull matthewferoz/module14_is601:latest
+docker pull matthewferoz/calculator-history-dashboard:latest
 ```
 
-The image runs as a non-root user, exposes port `8000`, and includes an
+The image exposes port `8000`, runs as a non-root user, and includes an
 application health check.
 
 ## CI/CD
@@ -186,42 +210,43 @@ application health check.
 `.github/workflows/ci.yml` gates delivery in this order:
 
 1. Start PostgreSQL and run Bun, unit, integration, API, and Playwright tests.
-2. Build the production image and scan fixed high/critical vulnerabilities.
-3. On a successful `main` push, publish `latest` and the immutable commit SHA
-   for `linux/amd64` and `linux/arm64`.
+2. Build the production image and reject fixed high/critical vulnerabilities
+   with Trivy.
+3. For a successful push to `main`, publish Linux AMD64 and ARM64 images with
+   `latest` and immutable commit-SHA tags.
 
-The GitHub repository requires these Actions secrets:
+Configure these GitHub Actions secrets in the repository:
 
 | Secret | Purpose |
 | --- | --- |
-| `DOCKERHUB_USERNAME` | Docker Hub account used by the login action |
-| `DOCKERHUB_TOKEN` | Docker Hub access token; never use an account password |
+| `DOCKERHUB_USERNAME` | Docker Hub account name |
+| `DOCKERHUB_TOKEN` | Docker Hub access token, not the account password |
 
 ## Project structure
 
 ```text
 app/
-├── auth.py              # Module 13 registration and bearer dependency
-├── calculations.py      # Module 14 calculation model and arithmetic
-├── config.py            # Environment-backed settings
+├── auth.py              # Account creation and bearer authentication
+├── calculations.py      # Calculation model and arithmetic rules
 ├── database.py          # SQLAlchemy engine and sessions
-├── insights.py          # User-specific aggregate feature
-├── main.py              # Web pages and secured API routes
-├── models.py            # Module 13 user model
-├── schemas.py           # Auth and calculation Pydantic contracts
+├── main.py              # Page, auth, BREAD, and report routes
+├── reports.py           # Owner-scoped report/filter/summary service
+├── schemas.py           # Pydantic request and response contracts
 └── security.py          # bcrypt and JWT helpers
+scripts/
+├── seed_demo_history.py # Idempotent local sample dataset
+└── capture_submission_evidence.py
 static/
-├── css/style.css        # Responsive Module 13-derived visual system
+├── css/style.css        # Responsive observatory visual system
 └── js/
-    ├── script.js        # JWT client and complete BREAD interactions
-    └── script.test.js   # Bun client-validation unit tests
-templates/               # Jinja authentication and calculation pages
+    ├── history.js       # Report state, fetch, filters, and rendering
+    ├── history.test.js  # Bun report UI unit tests
+    ├── script.js        # Authentication and calculation BREAD UI
+    └── script.test.js   # Bun calculation UI unit tests
+templates/
+└── history.html         # Dedicated report dashboard
 tests/
-├── unit/                # Isolated security, schema, arithmetic, insights
-├── integration/         # API, database, JWT, and ownership boundaries
-└── e2e/                 # Real Chromium authentication and BREAD journeys
+├── unit/
+├── integration/
+└── e2e/
 ```
-
-Alembic was not required because this final submission initializes a fresh
-Module 14 schema and the Insights feature derives values from existing
-calculation records.

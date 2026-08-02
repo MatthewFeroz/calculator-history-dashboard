@@ -6,8 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    app_name: str = "Cipher Calculations"
-    database_url: str = "sqlite+pysqlite:///./module14.db"
+    app_name: str = "Cipher History Observatory"
+    database_url: str = "sqlite+pysqlite:///./calculator_history.db"
     jwt_secret_key: str = "local-development-secret-change-in-production"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30

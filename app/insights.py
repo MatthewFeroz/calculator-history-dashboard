@@ -1,4 +1,4 @@
-"""User-specific aggregate calculations for the Module 14 final feature."""
+"""Backward-compatible user-specific calculation insights."""
 
 from __future__ import annotations
 
