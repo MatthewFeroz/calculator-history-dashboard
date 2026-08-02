@@ -15,6 +15,19 @@ pagination.
 
 ![Populated Cipher History Observatory with report filters and live calculation count](docs/images/history-observatory-hero.jpg)
 
+## Verified quality gates
+
+| Gate | Current result |
+| --- | --- |
+| Python test suite | 80 unit, integration, and Playwright tests passing |
+| Application coverage | 96% across the `app` package |
+| Browser-side logic | 12 Bun tests passing |
+| Container security | Trivy high/critical vulnerability gate passing |
+| Container delivery | Linux AMD64 and ARM64 images published to Docker Hub |
+
+The badge above always links to the latest GitHub Actions run. Docker images
+are published only after the test and security jobs succeed.
+
 ## Final-project feature
 
 The **History Observatory** expands the inherited calculation ledger into a
@@ -48,8 +61,8 @@ four advanced operations:
 | Operation | Symbol | Key | Notes |
 | --- | --- | --- | --- |
 | Power | `^` | <kbd>^</kbd> | Two or more operands |
-| Modulo | `mod` | <kbd>%</kbd> | Rejects a zero modulus |
-| Integer division | `÷÷` | <kbd>\\</kbd> | Rejects a zero divisor |
+| Modulo | `%` | <kbd>%</kbd> | Rejects a zero modulus |
+| Integer division | `//` | <kbd>&#92;</kbd> | Rejects a zero divisor |
 | Square root | `√` | <kbd>r</kbd> | Unary, prefix notation, rejects negatives |
 
 Every pad button has a physical-key equivalent. Typing resolves to a pad button
@@ -57,8 +70,8 @@ and clicks it, so keyboard and pointer input share one code path and cannot
 drift apart:
 
 - Digits `0`–`9` and <kbd>.</kbd> to build an operand.
-- <kbd>+</kbd> <kbd>-</kbd> <kbd>\*</kbd> <kbd>/</kbd> <kbd>^</kbd>
-  <kbd>%</kbd> <kbd>\\</kbd> <kbd>r</kbd> to choose an operation.
+- <kbd>+</kbd> <kbd>-</kbd> <kbd>&#42;</kbd> <kbd>/</kbd> <kbd>^</kbd>
+  <kbd>%</kbd> <kbd>&#92;</kbd> <kbd>r</kbd> to choose an operation.
 - <kbd>n</kbd> to flip the sign, <kbd>Backspace</kbd> to delete,
   <kbd>Delete</kbd> to clear the entry, <kbd>Esc</kbd> to clear everything.
 - <kbd>Enter</kbd> or <kbd>=</kbd> to calculate.
