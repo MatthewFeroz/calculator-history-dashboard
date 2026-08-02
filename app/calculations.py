@@ -3,12 +3,19 @@
 The application stores authenticated, user-owned calculation records. Keeping
 these rules separate from the HTTP routes makes
 the arithmetic easy to unit test and keeps ownership checks in the API layer.
+
+Every supported operation is declared exactly once, in :data:`OPERATIONS`. Each
+entry carries its arithmetic next to the presentation details the API and the
+browser need, so adding an operation is a single registry entry instead of an
+edit to a chain of ``if`` statements spread across several modules.
 """
 
 from __future__ import annotations
 
 import math
 import uuid
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import reduce
 from operator import mul
@@ -19,52 +26,124 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 
 
-CALCULATION_TYPES = {
-    "addition",
-    "subtraction",
-    "multiplication",
-    "division",
+#: Upper bound on operands, mirrored by the request schemas.
+MAX_OPERANDS = 20
+
+#: Human phrasing for the too-few-operands error, keyed by the required count.
+MINIMUM_OPERAND_MESSAGES = {
+    2: "At least two numbers are required.",
 }
+
+
+@dataclass(frozen=True)
+class Operation:
+    """One supported operation and everything callers need to describe it."""
+
+    name: str
+    symbol: str
+    label: str
+    minimum_operands: int
+    maximum_operands: int
+    apply: Callable[[Sequence[float]], float]
+    reject: Callable[[Sequence[float]], str | None] | None = None
+
+
+def _sum(values: Sequence[float]) -> float:
+    return float(sum(values))
+
+
+def _difference(values: Sequence[float]) -> float:
+    return float(values[0] - sum(values[1:]))
+
+
+def _product(values: Sequence[float]) -> float:
+    return float(reduce(mul, values, 1.0))
+
+
+def _quotient(values: Sequence[float]) -> float:
+    result = values[0]
+    for divisor in values[1:]:
+        result /= divisor
+    return float(result)
+
+
+def _reject_zero_divisor(values: Sequence[float]) -> str | None:
+    if any(divisor == 0 for divisor in values[1:]):
+        return "Cannot divide by zero."
+    return None
+
+
+OPERATIONS: dict[str, Operation] = {
+    operation.name: operation
+    for operation in (
+        Operation(
+            "addition", "+", "Addition", 2, MAX_OPERANDS, _sum
+        ),
+        Operation(
+            "subtraction", "−", "Subtraction", 2, MAX_OPERANDS, _difference
+        ),
+        Operation(
+            "multiplication", "×", "Multiplication", 2, MAX_OPERANDS, _product
+        ),
+        Operation(
+            "division",
+            "÷",
+            "Division",
+            2,
+            MAX_OPERANDS,
+            _quotient,
+            _reject_zero_divisor,
+        ),
+    )
+}
+
+#: Registry order drives every operation list the API and the browser render.
+OPERATION_ORDER: tuple[str, ...] = tuple(OPERATIONS)
+CALCULATION_TYPES = frozenset(OPERATIONS)
 
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def resolve_operation(calculation_type: str) -> Operation:
+    """Look up one operation, rejecting anything outside the registry."""
+    operation = OPERATIONS.get(str(calculation_type).lower())
+    if operation is None:
+        raise ValueError(f"Unsupported calculation type: {calculation_type}")
+    return operation
+
+
+def operation_symbol(calculation_type: str) -> str:
+    """Return a display symbol, tolerating rows written by older releases."""
+    operation = OPERATIONS.get(str(calculation_type).lower())
+    return operation.symbol if operation is not None else "?"
+
+
 def validate_inputs(calculation_type: str, inputs: list[float]) -> list[float]:
     """Return normalized finite inputs or raise a useful validation error."""
-    normalized_type = calculation_type.lower()
-    if normalized_type not in CALCULATION_TYPES:
-        raise ValueError(f"Unsupported calculation type: {calculation_type}")
-    if len(inputs) < 2:
-        raise ValueError("At least two numbers are required.")
+    operation = resolve_operation(calculation_type)
+    if len(inputs) < operation.minimum_operands:
+        raise ValueError(MINIMUM_OPERAND_MESSAGES[operation.minimum_operands])
+    if len(inputs) > operation.maximum_operands:
+        raise ValueError(
+            f"No more than {operation.maximum_operands} numbers are allowed."
+        )
 
     normalized = [float(value) for value in inputs]
     if not all(math.isfinite(value) for value in normalized):
         raise ValueError("Every input must be a finite number.")
-    if normalized_type == "division" and any(
-        divisor == 0 for divisor in normalized[1:]
-    ):
-        raise ValueError("Cannot divide by zero.")
+
+    rejection = operation.reject(normalized) if operation.reject else None
+    if rejection is not None:
+        raise ValueError(rejection)
     return normalized
 
 
 def calculate_result(calculation_type: str, inputs: list[float]) -> float:
-    """Apply one supported operation from left to right."""
-    values = validate_inputs(calculation_type, inputs)
-    normalized_type = calculation_type.lower()
-
-    if normalized_type == "addition":
-        return float(sum(values))
-    if normalized_type == "subtraction":
-        return float(values[0] - sum(values[1:]))
-    if normalized_type == "multiplication":
-        return float(reduce(mul, values, 1.0))
-
-    result = values[0]
-    for divisor in values[1:]:
-        result /= divisor
-    return float(result)
+    """Apply one registered operation to validated operands."""
+    operation = resolve_operation(calculation_type)
+    return float(operation.apply(validate_inputs(calculation_type, inputs)))
 
 
 class Calculation(Base):

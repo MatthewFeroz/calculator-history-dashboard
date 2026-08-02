@@ -2,6 +2,16 @@
 
 from uuid import uuid4
 
+from app.calculations import OPERATION_ORDER
+
+
+def expected_counts(**overrides):
+    """Every registered operation at zero, with the named counts applied."""
+    return {
+        operation: overrides.get(operation, 0)
+        for operation in OPERATION_ORDER
+    }
+
 
 def register_and_login(client, label: str) -> dict[str, str]:
     unique = uuid4().hex[:10]
@@ -164,9 +174,7 @@ def test_insights_include_only_authenticated_users_records(client):
     assert body["average_result"] == 12.5
     assert body["highest_result"] == 15
     assert body["latest_activity"] is not None
-    assert body["operation_counts"] == {
-        "addition": 1,
-        "subtraction": 0,
-        "multiplication": 1,
-        "division": 0,
-    }
+    assert body["operation_counts"] == expected_counts(
+        addition=1,
+        multiplication=1,
+    )

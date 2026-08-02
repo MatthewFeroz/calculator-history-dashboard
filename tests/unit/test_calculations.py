@@ -4,7 +4,16 @@ from uuid import uuid4
 
 import pytest
 
-from app.calculations import Calculation, calculate_result
+from app.calculations import (
+    MAX_OPERANDS,
+    OPERATION_ORDER,
+    OPERATIONS,
+    Calculation,
+    calculate_result,
+    operation_symbol,
+    resolve_operation,
+)
+from app.schemas import CalculationType
 
 
 @pytest.mark.parametrize(
@@ -43,6 +52,7 @@ def test_calculation_factory_computes_and_stores_result():
         ("addition", [1], "At least two numbers"),
         ("division", [10, 0], "Cannot divide by zero"),
         ("addition", [1, float("inf")], "finite number"),
+        ("addition", [1] * (MAX_OPERANDS + 1), "No more than 20 numbers"),
     ],
 )
 def test_calculation_rules_reject_invalid_requests(
@@ -52,3 +62,27 @@ def test_calculation_rules_reject_invalid_requests(
 ):
     with pytest.raises(ValueError, match=message):
         calculate_result(calculation_type, inputs)
+
+
+def test_operation_lookup_is_case_insensitive_and_ordered():
+    assert resolve_operation("ADDITION") is OPERATIONS["addition"]
+    assert OPERATION_ORDER == tuple(OPERATIONS)
+
+
+def test_unknown_operation_symbol_degrades_instead_of_raising():
+    """Ledger rows written by an older release must still render."""
+    assert operation_symbol("addition") == "+"
+    assert operation_symbol("logarithm") == "?"
+
+
+def test_catalogue_and_request_enum_stay_in_step():
+    """A registry entry without a schema member would 422 every request."""
+    assert {member.value for member in CalculationType} == set(OPERATIONS)
+
+
+@pytest.mark.parametrize("name", OPERATION_ORDER)
+def test_every_operation_declares_presentation_metadata(name):
+    operation = OPERATIONS[name]
+
+    assert operation.symbol and operation.label
+    assert 1 <= operation.minimum_operands <= operation.maximum_operands

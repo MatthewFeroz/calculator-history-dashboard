@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.calculations import CALCULATION_TYPES, Calculation
+from app.calculations import OPERATION_ORDER, Calculation
 
 
 def summarize_calculations(
@@ -16,9 +16,7 @@ def summarize_calculations(
 ) -> dict[str, Any]:
     """Summarize only the records supplied by the ownership-aware caller."""
     records = list(calculations)
-    operation_counts = {
-        operation: 0 for operation in sorted(CALCULATION_TYPES)
-    }
+    operation_counts = {operation: 0 for operation in OPERATION_ORDER}
     for calculation in records:
         operation_counts[calculation.type] += 1
 

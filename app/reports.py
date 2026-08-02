@@ -11,21 +11,13 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.calculations import Calculation
+from app.calculations import (
+    Calculation,
+    OPERATION_ORDER,
+    operation_symbol,
+)
 from app.schemas import CalculationType, HistoryPeriod, HistorySort
 
-OPERATION_ORDER = (
-    "addition",
-    "subtraction",
-    "multiplication",
-    "division",
-)
-OPERATORS = {
-    "addition": "+",
-    "subtraction": "−",
-    "multiplication": "×",
-    "division": "÷",
-}
 PERIOD_DAYS = {
     HistoryPeriod.WEEK: 7,
     HistoryPeriod.MONTH: 30,
@@ -52,7 +44,7 @@ def format_number(value: float) -> str:
 
 
 def calculation_expression(calculation: Any) -> str:
-    operator = OPERATORS.get(calculation.type, "?")
+    operator = operation_symbol(calculation.type)
     return f" {operator} ".join(
         format_number(float(value)) for value in calculation.inputs
     )

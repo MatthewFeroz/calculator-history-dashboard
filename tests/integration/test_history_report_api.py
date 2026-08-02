@@ -2,6 +2,8 @@
 
 from uuid import uuid4
 
+from app.calculations import OPERATION_ORDER
+
 
 def register_and_login(client, label: str) -> dict[str, str]:
     unique = uuid4().hex[:10]
@@ -63,10 +65,8 @@ def test_empty_history_returns_complete_zero_state(client):
     assert len(body["activity"]) == 7
     assert body["total_pages"] == 1
     assert body["operations"] == [
-        {"operation": "addition", "count": 0, "percentage": 0.0},
-        {"operation": "subtraction", "count": 0, "percentage": 0.0},
-        {"operation": "multiplication", "count": 0, "percentage": 0.0},
-        {"operation": "division", "count": 0, "percentage": 0.0},
+        {"operation": operation, "count": 0, "percentage": 0.0}
+        for operation in OPERATION_ORDER
     ]
 
 
